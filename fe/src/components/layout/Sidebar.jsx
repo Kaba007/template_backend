@@ -2,14 +2,18 @@ import { Sidebar as FlowbiteSidebar, SidebarCollapse, SidebarItem, SidebarItemGr
 import {
   HiChartPie,
   HiClipboardList,
-  HiCog,
   HiLogout,
   HiOutlineMinusSm,
   HiOutlinePlusSm,
   HiUser,
   HiUsers,
   HiViewBoards,
-  HiBriefcase 
+  HiBriefcase,
+  HiDocumentText,
+  HiFolder,
+  HiTemplate,
+  HiCube,
+  HiCalendar
 } from 'react-icons/hi';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { twMerge } from "tailwind-merge";
@@ -69,67 +73,34 @@ export const Sidebar = () => {
               Dashboard
             </SidebarItem>
 
-          <PermissionGuard requireAdmin="users">
-            <SidebarItemGroup>
-              <SidebarCollapse
+            <PermissionGuard requireAdmin="users">
+              <SidebarItem
+                href="#"
                 icon={HiClipboardList}
-                label="Příležitosti"
-                renderChevronIcon={(theme, open) => {
-                  const IconComponent = open ? HiOutlineMinusSm : HiOutlinePlusSm;
-                  return <IconComponent aria-hidden className={twMerge(theme.label.icon.open[open ? "on" : "off"])} />;
-                }}
+                onClick={(e) => handleNavigation(e, '/leads')}
+                active={location.pathname.startsWith('/leads')}
               >
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/leads/table')}
-                  active={isActive('/leads/table')}
-                >
-                  V tabulce
-                </SidebarItem>
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/leads/kanban')}
-                  active={isActive('/leads/kanban')}
-                >
-                  Přehled
-                </SidebarItem>
-              </SidebarCollapse>
-            </SidebarItemGroup>
-          </PermissionGuard>
-          <PermissionGuard requireAdmin="users">
-            <SidebarItemGroup>
-              <SidebarCollapse
+                Příležitosti
+              </SidebarItem>
+            </PermissionGuard>
+
+            <PermissionGuard requireAdmin="users">
+              <SidebarItem
+                href="#"
                 icon={HiBriefcase}
-                label="Objednávky"
-                renderChevronIcon={(theme, open) => {
-                  const IconComponent = open ? HiOutlineMinusSm : HiOutlinePlusSm;
-                  return <IconComponent aria-hidden className={twMerge(theme.label.icon.open[open ? "on" : "off"])} />;
-                }}
+                onClick={(e) => handleNavigation(e, '/deals')}
+                active={location.pathname.startsWith('/deals')}
               >
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/deals')}
-                  active={isActive('/deals')}
-                >
-                 V tabulce
-                </SidebarItem>
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/deals/kanban')}
-                  active={isActive('/deals/kanban')}
-                >
-                  Přehled
-                </SidebarItem>
-              </SidebarCollapse>
-            </SidebarItemGroup>
-          </PermissionGuard>
+                Objednávky
+              </SidebarItem>
+            </PermissionGuard>
 
             <PermissionGuard requireAdmin="users">
               <SidebarItem
                 href="#"
                 icon={HiUsers}
                 onClick={(e) => handleNavigation(e, '/companies?is_active=true')}
-                active={isActive('/companies?is_active=true')}
+                active={isActive('/companies') || isActive('/companies?is_active=true')}
               >
                 Firmy
               </SidebarItem>
@@ -138,13 +109,47 @@ export const Sidebar = () => {
             <PermissionGuard requireAdmin="users">
               <SidebarItem
                 href="#"
-                icon={HiUsers}
+                icon={HiDocumentText}
                 onClick={(e) => handleNavigation(e, '/invoices')}
                 active={isActive('/invoices')}
               >
                 Faktury
               </SidebarItem>
             </PermissionGuard>
+
+            <PermissionGuard requireAdmin="users">
+              <SidebarItem
+                href="#"
+                icon={HiCube}
+                onClick={(e) => handleNavigation(e, '/products')}
+                active={isActive('/products')}
+              >
+                Produkty
+              </SidebarItem>
+            </PermissionGuard>
+
+            <PermissionGuard requireAdmin="users">
+              <SidebarItem
+                href="#"
+                icon={HiFolder}
+                onClick={(e) => handleNavigation(e, '/documents')}
+                active={isActive('/documents')}
+              >
+                Dokumenty
+              </SidebarItem>
+            </PermissionGuard>
+
+            <PermissionGuard requireAdmin="users">
+              <SidebarItem
+                href="#"
+                icon={HiTemplate}
+                onClick={(e) => handleNavigation(e, '/templates')}
+                active={isActive('/templates')}
+              >
+                Šablony
+              </SidebarItem>
+            </PermissionGuard>
+
             <PermissionGuard requireAdmin="users">
               <SidebarItem
                 href="#"
@@ -156,42 +161,6 @@ export const Sidebar = () => {
               </SidebarItem>
             </PermissionGuard>
           </SidebarItemGroup>
-
-          {/* Admin sekce s collapse */}
-          <PermissionGuard requireAdmin="users">
-            <SidebarItemGroup>
-              <SidebarCollapse
-                icon={HiCog}
-                label="Administrace"
-                renderChevronIcon={(theme, open) => {
-                  const IconComponent = open ? HiOutlineMinusSm : HiOutlinePlusSm;
-                  return <IconComponent aria-hidden className={twMerge(theme.label.icon.open[open ? "on" : "off"])} />;
-                }}
-              >
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/admin')}
-                  active={isActive('/admin')}
-                >
-                  Nastavení
-                </SidebarItem>
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/admin/logs')}
-                  active={isActive('/admin/logs')}
-                >
-                  Logy
-                </SidebarItem>
-                <SidebarItem
-                  href="#"
-                  onClick={(e) => handleNavigation(e, '/admin/permissions')}
-                  active={isActive('/admin/permissions')}
-                >
-                  Oprávnění
-                </SidebarItem>
-              </SidebarCollapse>
-            </SidebarItemGroup>
-          </PermissionGuard>
 
           {/* Profil */}
           <SidebarItemGroup>

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # CORS nastavení
     allow_origins: list[str] = ["http://localhost:5173",  # Vite dev server
     "http://localhost:3000",
+    "http://localhost:8001",
+    "http://localhost:8000",
     "http://127.0.0.1:5173",
     "http://127.0.0.1:3000"]
 

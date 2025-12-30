@@ -1,4 +1,4 @@
-import { Button, Modal, ModalBody, ModalHeader } from 'flowbite-react';
+import { Button, Modal, ModalHeader, ModalBody } from 'flowbite-react';
 import { useState } from 'react';
 import { HiExclamation } from 'react-icons/hi';
 import api from '../../api/client';

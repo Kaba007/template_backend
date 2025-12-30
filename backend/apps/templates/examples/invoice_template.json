@@ -1,0 +1,195 @@
+{
+  "name": "Default Invoice Template",
+  "description": "Professional invoice template with company header and itemized breakdown",
+  "category_slug": "invoices",
+  "template_json": {
+    "components": [
+      {
+        "id": "header-logo",
+        "type": "image",
+        "position": { "x": 0, "y": 0 },
+        "size": { "width": 150, "height": 60 },
+        "props": {
+          "src": "{{ company_logo_url }}",
+          "alt": "Company Logo"
+        }
+      },
+      {
+        "id": "header-title",
+        "type": "text",
+        "position": { "x": 0, "y": 80 },
+        "props": {
+          "content": "<h1 style='color: #2563eb; margin: 0;'>FAKTURA</h1>",
+          "fontSize": 32,
+          "fontWeight": "bold",
+          "align": "left"
+        }
+      },
+      {
+        "id": "invoice-number",
+        "type": "dynamicField",
+        "position": { "x": 0, "y": 130 },
+        "props": {
+          "field": "invoice_number",
+          "label": "Číslo faktury",
+          "format": "text"
+        }
+      },
+      {
+        "id": "variable-symbol",
+        "type": "dynamicField",
+        "position": { "x": 0, "y": 155 },
+        "props": {
+          "field": "variable_symbol",
+          "label": "Variabilní symbol",
+          "format": "text"
+        }
+      },
+      {
+        "id": "dates-section",
+        "type": "box",
+        "position": { "x": 0, "y": 190 },
+        "props": {
+          "content": "<div style='display: flex; gap: 30px;'><div><strong>Datum vystavení:</strong> {{ issue_date | date }}</div><div><strong>Datum splatnosti:</strong> {{ due_date | date }}</div><div><strong>DUZP:</strong> {{ tax_date | date }}</div></div>",
+          "backgroundColor": "#f3f4f6",
+          "borderWidth": 0,
+          "padding": 15
+        }
+      },
+      {
+        "id": "separator-1",
+        "type": "line",
+        "position": { "x": 0, "y": 240 },
+        "props": {
+          "color": "#2563eb",
+          "thickness": 2
+        }
+      },
+      {
+        "id": "supplier-box",
+        "type": "box",
+        "position": { "x": 0, "y": 260 },
+        "size": { "width": 45 },
+        "props": {
+          "content": "<h3 style='margin-top: 0; color: #2563eb;'>Dodavatel</h3><p style='margin: 5px 0;'><strong>{{ supplier_name }}</strong></p><p style='margin: 5px 0;'>IČO: {{ supplier_ico }}</p><p style='margin: 5px 0;'>DIČ: {{ supplier_dic }}</p><p style='margin: 5px 0;'>{{ supplier_address }}</p><p style='margin: 5px 0;'>{{ supplier_email }}</p><p style='margin: 5px 0;'>{{ supplier_phone }}</p>",
+          "backgroundColor": "transparent",
+          "borderColor": "#e5e7eb",
+          "borderWidth": 1,
+          "padding": 15
+        }
+      },
+      {
+        "id": "customer-box",
+        "type": "box",
+        "position": { "x": 55, "y": 260 },
+        "size": { "width": 45 },
+        "props": {
+          "content": "<h3 style='margin-top: 0; color: #2563eb;'>Odběratel</h3><p style='margin: 5px 0;'><strong>{{ customer_name }}</strong></p><p style='margin: 5px 0;'>IČO: {{ customer_ico }}</p><p style='margin: 5px 0;'>DIČ: {{ customer_dic }}</p><p style='margin: 5px 0;'>{{ customer_address }}</p><p style='margin: 5px 0;'>{{ customer_email }}</p><p style='margin: 5px 0;'>{{ customer_phone }}</p>",
+          "backgroundColor": "transparent",
+          "borderColor": "#e5e7eb",
+          "borderWidth": 1,
+          "padding": 15
+        }
+      },
+      {
+        "id": "items-table",
+        "type": "table",
+        "position": { "x": 0, "y": 450 },
+        "props": {
+          "dataSource": "items",
+          "showHeader": true,
+          "columns": [
+            {
+              "title": "Položka",
+              "dataIndex": "name",
+              "width": "40%"
+            },
+            {
+              "title": "Množství",
+              "dataIndex": "quantity",
+              "width": "10%"
+            },
+            {
+              "title": "Jednotka",
+              "dataIndex": "unit",
+              "width": "10%"
+            },
+            {
+              "title": "Cena/jedn.",
+              "dataIndex": "unit_price",
+              "width": "15%"
+            },
+            {
+              "title": "DPH %",
+              "dataIndex": "vat_rate",
+              "width": "10%"
+            },
+            {
+              "title": "Celkem",
+              "dataIndex": "item.quantity * item.unit_price",
+              "width": "15%"
+            }
+          ]
+        }
+      },
+      {
+        "id": "totals-box",
+        "type": "box",
+        "position": { "x": 60, "y": 0 },
+        "props": {
+          "content": "<table style='width: 100%; border-collapse: collapse;'><tr><td style='padding: 8px; text-align: right;'>Mezisoučet:</td><td style='padding: 8px; text-align: right; font-weight: bold;'>{{ subtotal | currency }}</td></tr><tr><td style='padding: 8px; text-align: right;'>Sleva:</td><td style='padding: 8px; text-align: right; color: #ef4444;'>-{{ discount_amount | currency }}</td></tr><tr><td style='padding: 8px; text-align: right;'>Základ DPH:</td><td style='padding: 8px; text-align: right;'>{{ subtotal_after_discount | currency }}</td></tr><tr><td style='padding: 8px; text-align: right;'>DPH celkem:</td><td style='padding: 8px; text-align: right;'>{{ total_vat | currency }}</td></tr><tr style='background-color: #2563eb; color: white;'><td style='padding: 12px; text-align: right; font-size: 16px; font-weight: bold;'>Celkem k úhradě:</td><td style='padding: 12px; text-align: right; font-size: 18px; font-weight: bold;'>{{ total | currency }}</td></tr></table>",
+          "backgroundColor": "#f9fafb",
+          "borderColor": "#2563eb",
+          "borderWidth": 2,
+          "padding": 10,
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "payment-info",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='margin-top: 20px; color: #2563eb;'>Platební údaje</h3><p style='margin: 5px 0;'><strong>Číslo účtu:</strong> {{ supplier_bank_account }}</p><p style='margin: 5px 0;'><strong>IBAN:</strong> {{ supplier_bank_iban }}</p><p style='margin: 5px 0;'><strong>Variabilní symbol:</strong> {{ variable_symbol }}</p>",
+          "backgroundColor": "transparent",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "notes",
+        "type": "text",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "{% if notes %}<div style='margin-top: 20px; padding: 15px; background-color: #fef3c7; border-left: 4px solid #f59e0b;'><strong>Poznámka:</strong> {{ notes }}</div>{% endif %}",
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<div style='margin-top: 50px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 10px; color: #6b7280;'>{{ supplier_name }} | {{ supplier_address }} | {{ supplier_email }}<br/>Faktura vygenerována systémem {{ created_at | date }}</div>",
+          "align": "center"
+        }
+      }
+    ]
+  },
+  "page_settings": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margins": {
+      "top": 20,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+    }
+  },
+  "styles": {
+    "primaryColor": "#2563eb",
+    "fontFamily": "Arial",
+    "fontSize": 12
+  }
+}

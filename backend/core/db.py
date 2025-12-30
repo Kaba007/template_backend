@@ -10,7 +10,7 @@ settings = get_settings()
 # Create engine
 engine = create_engine(
     settings.database_url,
-    echo=True,  # Set to False in production
+    echo=False,  # Set to False in production
     pool_pre_ping=True,  # Verify connections before using them
     pool_size=100,
     max_overflow=150

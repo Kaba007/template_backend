@@ -139,6 +139,19 @@ class Invoice(Base):
     vat_note = Column(String(500))  # např. "Daň odvede zákazník" pro reverse charge
 
     # =====================================================
+    # EU/CZECH SPECIFIC FIELDS
+    # =====================================================
+    # Validace DIČ odběratele (pro EU B2B transakce)
+    customer_vat_id_validated = Column(Boolean, default=False)  # Bylo DIČ ověřeno v VIES?
+    customer_country_code = Column(String(2))  # ISO kód země odběratele (CZ, DE, US...)
+
+    # Reverse Charge poznámka (pro EU B2B)
+    reverse_charge_note = Column(Text)  # "Přenesená daňová povinnost - daň odvede zákazník"
+
+    # Export prohlášení (pro non-EU export)
+    export_declaration = Column(Text)  # "Export zboží/služeb mimo EU"
+
+    # =====================================================
     # PLATBA
     # =====================================================
     payment_method = Column(Enum(PaymentMethod), default=PaymentMethod.BANK_TRANSFER)

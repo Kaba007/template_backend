@@ -3,14 +3,18 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8001/',
   withCredentials: true, // Důležité pro cookies!
-  headers: {
-    'Content-Type': 'application/json',
-  },
+
 });
 
-// Request interceptor
+// Request interceptor - add cache busting timestamp to GET requests
 api.interceptors.request.use(
   (config) => {
+    // Add timestamp to GET requests to prevent caching
+    if (config.method === 'get') {
+      const timestamp = new Date().getTime();
+      const separator = config.url.includes('?') ? '&' : '?';
+      config.url = `${config.url}${separator}_t=${timestamp}`;
+    }
     return config;
   },
   (error) => {

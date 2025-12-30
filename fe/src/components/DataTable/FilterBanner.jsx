@@ -43,7 +43,8 @@ export const FilterBanner = ({ filters, filterDefinitions = [], onClearFilter, o
     };
 
     loadAsyncLabels();
-  }, [filters, filterDefinitions, asyncLabels]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, filterDefinitions]);
 
   // Reset async labels když se změní filtry
   useEffect(() => {

@@ -1,5 +1,5 @@
 // src/components/Documents/DocumentPreview.jsx
-import { Button, Modal, ModalBody, ModalHeader, Spinner } from 'flowbite-react';
+import { Button, Modal, ModalHeader, ModalBody, Spinner } from 'flowbite-react';
 import { useEffect, useState } from 'react';
 import {
   HiDocument,
@@ -322,9 +322,9 @@ export const DocumentPreview = ({
             Stáhnout
           </Button>
           {(blobUrl || publicUrl) && (
-            <Button 
-              size="sm" 
-              color="light" 
+            <Button
+              size="sm"
+              color="light"
               onClick={() => window.open(blobUrl || publicUrl, '_blank')}
             >
               <HiExternalLink className="mr-2 h-4 w-4" />

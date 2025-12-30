@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { exportToCSV, exportToExcel } from '../../utils/exportUtils';
 import { DeleteModal } from '../Modals/DeleteModal';
 import { FormModal } from '../Modals/FormModal';
+import { TabbedFormModal } from '../Modals/TabbedFormModal';
+import { SharedToolbar, SharedFilters } from '../Shared';
 import { ActionBarKanban } from './ActionBarKanban';
 import { KanbanColumn } from './KanbanColumn';
-import { KanbanFilters } from './KanbanFilters';
-import { KanbanToolbar } from './KanbanToolbar';
 import { useKanban } from './useKanban';
 import { useKanbanSelection } from './useKanbanSelection';
 
@@ -57,6 +57,7 @@ export const KanbanBoard = ({ config }) => {
   // Modal states
   const [deleteModal, setDeleteModal] = useState({ open: false, item: null });
   const [formModalState, setFormModalState] = useState({ open: false, item: null, mode: 'create' });
+  const [showFilters, setShowFilters] = useState(false);
 
   // Handlers
   const handleCreate = () => {
@@ -116,24 +117,25 @@ export const KanbanBoard = ({ config }) => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Toolbar */}
-        <KanbanToolbar
+        <SharedToolbar
           title={title}
+          itemCount={data.length}
           onRefresh={refreshData}
           onCreate={actions.create !== false ? handleCreate : null}
           onExport={handleExport}
-          actions={actions}
-          itemCount={data.length}
-          hasActiveFilters={hasActiveFilters}
+          onToggleFilters={() => setShowFilters(!showFilters)}
+          showFilters={showFilters}
           onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
+          actions={actions}
+          viewType="kanban"
         />
 
         {/* Filtry - samostatně pod toolbarem */}
         {filters.length > 0 && onApplyFilters && (
-          <KanbanFilters
+          <SharedFilters
             filters={filters}
-            defaultFilters={defaultFilters}
-            currentFilters={currentFilters}
-            onApplyFilters={onApplyFilters}
+            show={showFilters}
           />
         )}
 
@@ -171,18 +173,36 @@ export const KanbanBoard = ({ config }) => {
           endpoint={endpoints.delete}
         />
 
-        {/* ✅ FormModal s formSections */}
-        <FormModal
-          open={formModalState.open}
-          item={formModalState.item}
-          mode={formModalState.mode}
-          columns={fields}
-          formSections={formSections}
-          formModal={formModal}
-          onClose={() => setFormModalState({ open: false, item: null, mode: 'create' })}
-          onSubmit={handleFormSubmit}
-          endpoints={endpoints}
-        />
+        {/* ✅ FormModal / TabbedFormModal s formSections */}
+        {config.modalConfig?.useTabbedModal ? (
+          <TabbedFormModal
+            open={formModalState.open}
+            item={formModalState.item}
+            mode={formModalState.mode}
+            columns={fields}
+            formSections={formSections}
+            formModalConfig={formModal}
+            onClose={() => setFormModalState({ open: false, item: null, mode: 'create' })}
+            onSubmit={handleFormSubmit}
+            endpoints={endpoints}
+            entityType={config.modalConfig?.entityType || 'deal'}
+            tabs={config.modalConfig?.tabs}
+            enableNotes={config.modalConfig?.enableNotes !== false}
+            enableActivities={config.modalConfig?.enableActivities !== false}
+          />
+        ) : (
+          <FormModal
+            open={formModalState.open}
+            item={formModalState.item}
+            mode={formModalState.mode}
+            columns={fields}
+            formSections={formSections}
+            formModal={formModal}
+            onClose={() => setFormModalState({ open: false, item: null, mode: 'create' })}
+            onSubmit={handleFormSubmit}
+            endpoints={endpoints}
+          />
+        )}
       </div>
 
       {/* ActionBar - rychlé akce */}

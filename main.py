@@ -15,6 +15,7 @@ from backend.core.models.base import Base
 from backend.core.utils.init_db import init_database
 from backend.apps.admin.admin import setup_admin
 from backend.core.middleware.logging import APILoggingMiddleware
+from backend.core.middleware.cache import CacheMiddleware
 
 
 settings = get_settings()
@@ -89,17 +90,12 @@ def create_app() -> FastAPI:
 def register_middlewares(app: FastAPI) -> None:
     """Registruje všechny middlewares."""
 
-    # CORS Middleware
+    # Cache Middleware - MUST be registered first (executes last, after CORS)
     app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.allow_origins,  # V produkci specifikuj konkrétní originy
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        CacheMiddleware,
+        ttl=300  # 5 minutes cache TTL
     )
-    app.add_middleware(
-        APILoggingMiddleware
-    )
+
     # Session Middleware - pro JWT v cookies
     app.add_middleware(
         SessionMiddleware,
@@ -108,6 +104,18 @@ def register_middlewares(app: FastAPI) -> None:
         same_site="lax"
     )
 
+    app.add_middleware(
+        APILoggingMiddleware
+    )
+
+    # CORS Middleware - MUST be registered last (executes first, adds headers)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allow_origins,  # V produkci specifikuj konkrétní originy
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     logger.info("Middlewares registered")
 
@@ -121,6 +129,10 @@ def register_routers(app: FastAPI,prefix_="api",version='v1') -> None:
     from backend.core.routers.customers import router as custemers_router
     from backend.core.routers.products import router as product_router
     from backend.core.routers.deals import router as deal_router
+    from backend.apps.templates.routes import router as templates_router
+    from backend.core.routers.contacts import router as contacts_router
+    from backend.core.routers.activities import router as activities_router
+    from backend.core.routers.notes import router as notes_router
 
 
     prefix_arg=f"/{prefix_}/{version}"
@@ -179,7 +191,27 @@ def register_routers(app: FastAPI,prefix_="api",version='v1') -> None:
         prefix=f"{prefix_arg}/deals",
         tags=["deals"]
     )
-    if settings.use_blob_storage:
+    app.include_router(
+        templates_router,
+        prefix=f"{prefix_arg}/document-management",
+        tags=["document-management"]
+    )
+    app.include_router(
+        contacts_router,
+        prefix=f"{prefix_arg}/contacts",
+        tags=["contacts"]
+    )
+    app.include_router(
+        activities_router,
+        prefix=f"{prefix_arg}/activities",
+        tags=["activities"]
+    )
+    app.include_router(
+        notes_router,
+        prefix=f"{prefix_arg}/notes",
+        tags=["notes"]
+    )
+    if settings.use_blob_storage: 
         from backend.apps.doc.api import router as att_store_router
         app.include_router(
             att_store_router,

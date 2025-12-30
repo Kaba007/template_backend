@@ -34,22 +34,28 @@ export const DataTableBody = ({
 
   return (
     <tbody>
-      {data.map((row, index) => (
-        <DataTableRow
-          key={row.id || index}
-          row={row}
-          columns={visibleColumns}
-          isSelected={selectedRows.includes(row.id || index)}
-          isHighlighted={selectedItem?.id === row.id}
-          onSelect={() => onSelectRow(row.id || index)}
-          onClick={() => onRowClick?.(row)}
-          onEdit={() => onEdit?.(row)}
-          onDelete={() => onDelete?.(row)}
-          hasSelection={hasSelection}
-          onDocumentsClick={onDocumentsClick}
-          documentsConfig={documentsConfig}
-        />
-      ))}
+      {data.map((row, index) => {
+        // Generate a unique key - prefer row.id, but ensure uniqueness with index
+        const uniqueKey = row.id !== undefined ? `row-${row.id}` : `index-${index}`;
+        const rowIdentifier = row.id !== undefined ? row.id : index;
+
+        return (
+          <DataTableRow
+            key={uniqueKey}
+            row={row}
+            columns={visibleColumns}
+            isSelected={selectedRows.includes(rowIdentifier)}
+            isHighlighted={selectedItem?.id === row.id}
+            onSelect={() => onSelectRow(rowIdentifier)}
+            onClick={() => onRowClick?.(row)}
+            onEdit={() => onEdit?.(row)}
+            onDelete={() => onDelete?.(row)}
+            hasSelection={hasSelection}
+            onDocumentsClick={onDocumentsClick}
+            documentsConfig={documentsConfig}
+          />
+        );
+      })}
     </tbody>
   );
 };

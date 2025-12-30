@@ -1,5 +1,5 @@
 // src/components/Documents/DocumentManager.jsx
-import { Badge, Button, Card, Modal, ModalBody, ModalFooter, ModalHeader, Spinner, Tooltip } from 'flowbite-react';
+import { Badge, Button, Card, Modal, ModalHeader, ModalBody, ModalFooter, Spinner, Tooltip } from 'flowbite-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
     HiDocument,

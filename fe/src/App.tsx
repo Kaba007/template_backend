@@ -1,11 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/layout';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { CompaniesPage } from "./pages/CompaniesPage";
 import { DashboardPage } from './pages/DashboardPage';
-import { DealsKanbanPage } from './pages/DealsKanbanPage';
 import { DealsPage } from './pages/DealsPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
@@ -17,11 +17,13 @@ import { ProductsPage } from './pages/ProductsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { UsersPage } from './pages/UsersPage';
+import { DocumentTemplatesPage } from './pages/DocumentTemplatesPage';
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <ToastProvider>
         <Routes>
           {/* Veřejné routy - BEZ layoutu */}
           <Route path="/login" element={<LoginPage />} />
@@ -65,8 +67,19 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* Leads routes - redirect /leads to /leads/table */}
+          <Route
+            path="/leads"
+            element={<Navigate to="/leads/table" replace />}
+          />
+
+          {/* Deals routes - redirect /deals to /deals/table */}
           <Route
             path="/deals"
+            element={<Navigate to="/deals/table" replace />}
+          />
+          <Route
+            path="/deals/table"
             element={
               <ProtectedRoute requirePermission="users.read">
                 <Layout>
@@ -75,12 +88,22 @@ function App() {
               </ProtectedRoute>
             }
           />
-            <Route
+          <Route
             path="/deals/kanban"
             element={
               <ProtectedRoute requirePermission="users.read">
                 <Layout>
-                  <DealsKanbanPage />
+                  <DealsPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/deals/timeline"
+            element={
+              <ProtectedRoute requirePermission="users.read">
+                <Layout>
+                  <DealsPage />
                 </Layout>
               </ProtectedRoute>
             }
@@ -91,6 +114,16 @@ function App() {
               <ProtectedRoute requirePermission="users.read">
                 <Layout>
                   <ProductsPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/templates"
+            element={
+              <ProtectedRoute requirePermission="users.read">
+                <Layout>
+                  <DocumentTemplatesPage />
                 </Layout>
               </ProtectedRoute>
             }
@@ -141,7 +174,17 @@ function App() {
             element={
               <ProtectedRoute requirePermission="users.read">
                 <Layout>
-                  <LeadsKanbanPage />
+                  <LeadsPage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leads/timeline"
+            element={
+              <ProtectedRoute requirePermission="users.read">
+                <Layout>
+                  <LeadsPage />
                 </Layout>
               </ProtectedRoute>
             }
@@ -211,6 +254,7 @@ function App() {
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

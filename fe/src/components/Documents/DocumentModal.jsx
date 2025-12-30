@@ -1,5 +1,5 @@
 // src/components/Documents/DocumentModal.jsx
-import { Modal, ModalBody, ModalHeader } from 'flowbite-react';
+import { Modal, ModalHeader, ModalBody } from 'flowbite-react';
 import { DocumentManager } from './DocumentManager';
 
 /**

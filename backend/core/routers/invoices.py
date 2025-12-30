@@ -1,18 +1,20 @@
 # backend/routers/invoices.py
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Body
 from sqlalchemy.orm import Session
 from datetime import datetime, date
 
 from backend.core.services.auth import get_current_user, require_permissions
+from backend.core.services import invoice_service
 from backend.core.db import get_db
 from backend.core.models.auth import User, PermissionType
 from backend.core.models.invocie import Invoice, InvoiceSequence, InvoiceType, InvoiceStatus, VatMode
-from backend.core.models.company import  Company
+from backend.core.models.company import Company
 from backend.core.schemas.invoice import (
     InvoiceCreate, InvoiceUpdate, InvoicePublic, InvoiceListItem
 )
 from backend.core.utils.search import apply_dynamic_filters, get_filter_params
+from backend.core.middleware.cache import cache, invalidate_cache
 
 router = APIRouter()
 
@@ -123,6 +125,7 @@ def calculate_invoice_totals(items: list, vat_mode: VatMode) -> dict:
     response_model=List[InvoicePublic],
     dependencies=[Depends(require_permissions("invoices", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="invoices:list")
 async def list_invoices(
     skip: int = 0,
     limit: int = 100,
@@ -155,72 +158,124 @@ async def create_invoice(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Vytvoří novou fakturu."""
+    """
+    Vytvoří novou fakturu s automatickými výpočty DPH.
 
-    # Načti dodavatele
-    supplier = db.query(Company).filter(Company.id == invoice_data.supplier_id).first()
-    if not supplier:
-        raise HTTPException(status_code=404, detail="Supplier not found")
+    Frontend posílá pouze:
+    - supplier_id, customer_id
+    - issue_date, due_date
+    - items (seznam položek)
 
-    # Načti odběratele
+    Backend automaticky:
+    - Detekuje režim DPH (Czech/EU/Export)
+    - Vypočítá všechny součty a DPH
+    - Vygeneruje číslo faktury
+    - Zkopíruje údaje firem
+    - Validuje DIČ pro EU transakce
+    """
+
+    # Připrav data pomocí calculation service
+    # Service zajistí vše: validaci, výpočty, kopírování dat
+    invoice_dict = invoice_service.prepare_invoice_data(
+        db=db,
+        supplier_id=invoice_data.supplier_id,
+        customer_id=invoice_data.customer_id,
+        items=[item.model_dump() if hasattr(item, 'model_dump') else item for item in (invoice_data.items or [])],
+        invoice_type=invoice_data.invoice_type or InvoiceType.INVOICE,
+        issue_date=invoice_data.issue_date,
+        due_date=invoice_data.due_date,
+        vat_mode=invoice_data.vat_mode,
+        auto_detect_vat_mode=invoice_data.vat_mode is None,  # Auto-detect pokud není zadáno
+        created_by=current_user.id,
+        # Další optional parametry
+        **{k: v for k, v in invoice_data.model_dump(exclude_unset=True).items()
+           if k not in ['supplier_id', 'customer_id', 'items', 'invoice_type', 'issue_date', 'due_date', 'vat_mode']}
+    )
+
+    # Přidej customer country code
     customer = db.query(Company).filter(Company.id == invoice_data.customer_id).first()
-    if not customer:
-        raise HTTPException(status_code=404, detail="Customer not found")
+    if customer:
+        invoice_dict['customer_country_code'] = (customer.address_country or "CZ").upper()
 
-    # Připrav data
-    invoice_dict = invoice_data.model_dump()
+        # Validuj VAT ID pokud je to EU B2B
+        if invoice_dict['vat_mode'] == VatMode.REVERSE_CHARGE and customer.vat_id:
+            is_valid, _ = invoice_service.validate_vat_id_format(customer.vat_id)
+            invoice_dict['customer_vat_id_validated'] = is_valid
 
-    # Vygeneruj číslo faktury
-    if not invoice_dict.get('invoice_number'):
-        invoice_dict['invoice_number'] = generate_invoice_number(db, invoice_data.invoice_type)
-
-    # Variabilní symbol = číslo faktury (bez písmen)
-    if not invoice_dict.get('variable_symbol'):
-        invoice_dict['variable_symbol'] = ''.join(filter(str.isdigit, invoice_dict['invoice_number']))
-
-    # Zkopíruj údaje dodavatele
-    supplier_data = copy_company_to_invoice(supplier, 'supplier')
-    supplier_data['supplier_is_vat_payer'] = supplier.is_vat_payer
-    supplier_data['supplier_website'] = supplier.website
-    supplier_data['supplier_bank_name'] = supplier.bank_name
-    supplier_data['supplier_bank_account'] = supplier.bank_account
-    supplier_data['supplier_bank_iban'] = supplier.bank_iban
-    supplier_data['supplier_bank_swift'] = supplier.bank_swift
-    invoice_dict.update(supplier_data)
-
-    # Zkopíruj údaje odběratele
-    customer_data = copy_company_to_invoice(customer, 'customer')
-    invoice_dict.update(customer_data)
-
-    # Převeď položky na dict
-    invoice_dict['items'] = [
-        item.model_dump() if hasattr(item, 'model_dump') else item
-        for item in (invoice_dict.get('items') or [])
-    ]
-
-    # Vypočítej součty
-    totals = calculate_invoice_totals(invoice_dict['items'], invoice_data.vat_mode)
-
-    # Přidej zaokrouhlení
-    if invoice_dict.get('rounding'):
-        totals['total'] = round(totals['total'] + invoice_dict['rounding'], 2)
-
-    invoice_dict.update(totals)
-
-    # Nastav DUZP pokud není zadáno
-    if not invoice_dict.get('tax_date'):
-        invoice_dict['tax_date'] = invoice_dict['issue_date']
-
-    # Přidej tvůrce
-    invoice_dict['created_by'] = current_user.id
-    invoice_dict['status'] = InvoiceStatus.DRAFT
-
+    # Vytvoř fakturu
     invoice = Invoice(**invoice_dict)
     db.add(invoice)
     db.commit()
     db.refresh(invoice)
 
+    # Invalidate invoice list cache
+    invalidate_cache("invoices:list:*")
+
     return invoice
+
+
+@router.post(
+    "/calculate-preview",
+    response_model=dict,
+    dependencies=[Depends(require_permissions("invoices", PermissionType.READ))]
+)
+async def calculate_invoice_preview(
+    supplier_id: int = Body(...),
+    customer_id: int = Body(...),
+    items: List[dict] = Body(...),
+    vat_mode: Optional[VatMode] = Body(None),
+    rounding: float = Body(0.0),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Vypočítá náhled faktury bez uložení.
+
+    Užitečné pro:
+    - Preview před vytvořením faktury
+    - Zobrazení výpočtů v reálném čase při editaci
+    - Testování různých scénářů DPH
+
+    Vrací kompletní výpočet včetně:
+    - Všech součtů
+    - Rozpad DPH podle sazeb
+    - Detekovaný režim DPH
+    - Reverse charge/export poznámky
+    """
+    # Load companies
+    supplier = db.query(Company).filter(Company.id == supplier_id).first()
+    customer = db.query(Company).filter(Company.id == customer_id).first()
+
+    if not supplier or not customer:
+        raise HTTPException(status_code=404, detail="Supplier or customer not found")
+
+    # Auto-detect VAT mode if not provided
+    if vat_mode is None:
+        vat_mode, _ = invoice_service.detect_vat_mode(supplier, customer)
+
+    # Calculate
+    result = invoice_service.calculate_invoice(
+        items=items,
+        vat_mode=vat_mode,
+        supplier=supplier,
+        customer=customer,
+        rounding=rounding,
+        auto_detect_vat_mode=vat_mode is None
+    )
+
+    # Add detected mode info
+    response = result.to_dict()
+    response['detected_vat_mode'] = vat_mode.value
+    response['supplier_country'] = (supplier.address_country or "CZ").upper()
+    response['customer_country'] = (customer.address_country or "CZ").upper()
+
+    # VAT ID validation for reverse charge
+    if vat_mode == VatMode.REVERSE_CHARGE and customer.vat_id:
+        is_valid, country = invoice_service.validate_vat_id_format(customer.vat_id)
+        response['vat_id_valid'] = is_valid
+        response['vat_id_country'] = country
+
+    return response
 
 
 @router.get(
@@ -329,6 +384,11 @@ async def update_invoice(
 
     db.commit()
     db.refresh(invoice)
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
     return invoice
 
 
@@ -349,6 +409,11 @@ async def delete_invoice(
 
     db.delete(invoice)
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
     return None
 
 
@@ -365,7 +430,81 @@ async def bulk_delete_invoices(
     """Hromadné mazání faktur."""
     db.query(Invoice).filter(Invoice.id.in_(ids)).delete(synchronize_session=False)
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache("invoices:detail:*")
+
     return None
+
+
+@router.post(
+    "/{invoice_id}/recalculate",
+    response_model=InvoicePublic,
+    dependencies=[Depends(require_permissions("invoices", PermissionType.WRITE))]
+)
+async def recalculate_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Přepočítá existující fakturu.
+
+    Užitečné když:
+    - Se změnily položky faktury
+    - Chcete aktualizovat výpočty po změně DPH sazeb
+    - Potřebujete opravit chybné výpočty
+
+    Zachová všechna ostatní data faktury, pouze přepočítá součty.
+    """
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    # Load companies
+    supplier = db.query(Company).filter(Company.id == invoice.supplier_id).first()
+    customer = db.query(Company).filter(Company.id == invoice.customer_id).first()
+
+    if not supplier or not customer:
+        raise HTTPException(status_code=404, detail="Supplier or customer not found")
+
+    # Recalculate
+    result = invoice_service.calculate_invoice(
+        items=invoice.items or [],
+        vat_mode=invoice.vat_mode,
+        supplier=supplier,
+        customer=customer,
+        rounding=invoice.rounding or 0.0,
+        auto_detect_vat_mode=False  # Use existing VAT mode
+    )
+
+    # Update invoice
+    calc_dict = result.to_dict()
+    invoice.items = calc_dict['items']
+    invoice.subtotal = calc_dict['subtotal']
+    invoice.discount_amount = calc_dict['discount_amount']
+    invoice.subtotal_after_discount = calc_dict['subtotal_after_discount']
+    invoice.vat_breakdown = calc_dict['vat_breakdown']
+    invoice.total_vat = calc_dict['total_vat']
+    invoice.total = calc_dict['total']
+
+    # Update notes if needed
+    if calc_dict.get('vat_note'):
+        invoice.vat_note = calc_dict['vat_note']
+    if calc_dict.get('reverse_charge_note'):
+        invoice.reverse_charge_note = calc_dict['reverse_charge_note']
+    if calc_dict.get('export_declaration'):
+        invoice.export_declaration = calc_dict['export_declaration']
+
+    db.commit()
+    db.refresh(invoice)
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
+    return invoice
 
 
 @router.post(
@@ -395,6 +534,11 @@ async def mark_invoice_paid(
 
     db.commit()
     db.refresh(invoice)
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
     return invoice
 
 
@@ -418,6 +562,11 @@ async def mark_invoice_sent(
 
     db.commit()
     db.refresh(invoice)
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
     return invoice
 
 
@@ -440,4 +589,9 @@ async def cancel_invoice(
 
     db.commit()
     db.refresh(invoice)
+
+    # Invalidate cache
+    invalidate_cache("invoices:list:*")
+    invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
     return invoice

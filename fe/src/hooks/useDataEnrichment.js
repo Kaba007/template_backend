@@ -5,12 +5,27 @@ export const useDataEnrichment = (data, columns) => {
   const [enrichedData, setEnrichedData] = useState([]);
   const [loading, setLoading] = useState(false);
   const cacheRef = useRef({});
-
-  const prevDataRef = useRef(null);
-  const prevColumnsRef = useRef(null);
+  const isEnrichingRef = useRef(false);
+  const prevDataKeyRef = useRef(null);
+  const prevColumnsKeyRef = useRef(null);
 
   useEffect(() => {
+    // Create hash keys for comparison (much faster than JSON.stringify)
+    const dataKey = data.map(d => d.id).filter(Boolean).join(',');
     const enrichColumns = columns.filter(col => col.enrich);
+    const columnsKey = enrichColumns.map(c => c.key).join(',');
+
+    // Skip if already enriching
+    if (isEnrichingRef.current) {
+      return;
+    }
+
+    // Always process if data changed, even if keys are same (content might differ)
+    if (prevDataKeyRef.current === dataKey && prevColumnsKeyRef.current === columnsKey && data.length > 0) {
+      // Data keys match and we have data - still update enrichedData to clear any stale cache
+      setEnrichedData([...data]);
+      return;
+    }
 
     console.log('🔄 useDataEnrichment triggered:', {
       dataLength: data.length,
@@ -18,17 +33,9 @@ export const useDataEnrichment = (data, columns) => {
       enrichColumns: enrichColumns.map(c => c.key),
     });
 
-    // OPRAVA: Porovnávej celá data, ne jen ID
-    const dataKey = JSON.stringify(data);
-    const columnsKey = JSON.stringify(columns.map(c => ({ key: c.key, enrich: c.enrich })));
-
-    if (prevDataRef.current === dataKey && prevColumnsRef.current === columnsKey) {
-      console.log('⏭️ Skipping - no changes');
-      return;
-    }
-
-    prevDataRef.current = dataKey;
-    prevColumnsRef.current = columnsKey;
+    // Update refs
+    prevDataKeyRef.current = dataKey;
+    prevColumnsKeyRef.current = columnsKey;
 
     if (!data.length || !enrichColumns.length) {
       console.log('⚠️ No data or no enrich columns, returning original data');
@@ -49,6 +56,7 @@ export const useDataEnrichment = (data, columns) => {
     }
 
     const fetchEnrichmentData = async () => {
+      isEnrichingRef.current = true;
       setLoading(true);
 
       try {
@@ -80,16 +88,16 @@ export const useDataEnrichment = (data, columns) => {
         setEnrichedData(data);
       } finally {
         setLoading(false);
+        isEnrichingRef.current = false;
       }
     };
 
     fetchEnrichmentData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, columns]);
 
   const clearCache = () => {
     cacheRef.current = {};
-    prevDataRef.current = null;
-    prevColumnsRef.current = null;
   };
 
   return {

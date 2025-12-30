@@ -9,4 +9,8 @@ import backend.core.models.deal
 import backend.core.models.lead
 import backend.core.models.company
 import backend.core.models.product
+import backend.core.models.contact
+import backend.core.models.activity
+import backend.core.models.note
 import backend.apps.doc.model
+import backend.apps.templates.model

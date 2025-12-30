@@ -8,10 +8,11 @@ from backend.core.db import get_db
 from backend.core.models.auth import User, PermissionType
 from backend.core.models.product import Product
 from backend.core.schemas.product import (
-    ProductCreate, ProductUpdate, ProductPublic, 
+    ProductCreate, ProductUpdate, ProductPublic,
     ProductSimple, ProductListItem
 )
 from backend.core.utils.search import apply_dynamic_filters, get_filter_params
+from backend.core.middleware.cache import cache, invalidate_cache
 
 router = APIRouter()
 
@@ -24,6 +25,7 @@ router = APIRouter()
     response_model=List[ProductListItem],
     dependencies=[Depends(require_permissions("products", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="products:list")
 async def list_products(
     skip: int = 0,
     limit: int = 100,
@@ -80,6 +82,7 @@ async def list_products(
     response_model=List[ProductSimple],
     dependencies=[Depends(require_permissions("products", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="products:simple")
 async def list_products_simple(
     search: Optional[str] = None,
     category: Optional[str] = None,
@@ -115,6 +118,7 @@ async def list_products_simple(
     response_model=List[str],
     dependencies=[Depends(require_permissions("products", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="products:categories")
 async def list_product_categories(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -156,6 +160,12 @@ async def create_product(
     db.add(product)
     db.commit()
     db.refresh(product)
+
+    # Invalidate cache
+    invalidate_cache("products:list:*")
+    invalidate_cache("products:simple:*")
+    invalidate_cache("products:categories:*")
+
     return product
 
 
@@ -164,6 +174,7 @@ async def create_product(
     response_model=ProductPublic,
     dependencies=[Depends(require_permissions("products", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="products:detail")
 async def get_product(
     product_id: int,
     db: Session = Depends(get_db),
@@ -207,6 +218,14 @@ async def update_product(
 
     db.commit()
     db.refresh(product)
+
+    # Invalidate cache
+    invalidate_cache("products:list:*")
+    invalidate_cache("products:simple:*")
+    invalidate_cache(f"products:detail:*product_id={product_id}*")
+    invalidate_cache(f"products:as-item:*product_id={product_id}*")
+    invalidate_cache("products:categories:*")
+
     return product
 
 
@@ -243,6 +262,13 @@ async def delete_product(
         product.is_active = False
 
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("products:list:*")
+    invalidate_cache("products:simple:*")
+    invalidate_cache(f"products:detail:*product_id={product_id}*")
+    invalidate_cache(f"products:as-item:*product_id={product_id}*")
+
     return None
 
 
@@ -265,6 +291,12 @@ async def bulk_deactivate_products(
     ).update({Product.is_active: False}, synchronize_session=False)
 
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("products:list:*")
+    invalidate_cache("products:simple:*")
+    invalidate_cache("products:detail:*")
+
     return {"deactivated": updated}
 
 
@@ -284,6 +316,12 @@ async def bulk_activate_products(
     ).update({Product.is_active: True}, synchronize_session=False)
 
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("products:list:*")
+    invalidate_cache("products:simple:*")
+    invalidate_cache("products:detail:*")
+
     return {"activated": updated}
 
 
@@ -294,6 +332,7 @@ async def bulk_activate_products(
     "/{product_id}/as-item",
     dependencies=[Depends(require_permissions("products", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="products:as-item")
 async def get_product_as_item(
     product_id: int,
     quantity: float = 1,

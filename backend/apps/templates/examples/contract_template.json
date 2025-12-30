@@ -1,0 +1,169 @@
+{
+  "name": "Basic Contract Template",
+  "description": "Simple contract/agreement template",
+  "category_slug": "contracts",
+  "template_json": {
+    "components": [
+      {
+        "id": "title",
+        "type": "text",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h1 style='text-align: center; color: #1f2937; margin-bottom: 40px;'>SMLOUVA O DÍLO</h1>",
+          "fontSize": 24,
+          "fontWeight": "bold",
+          "align": "center"
+        }
+      },
+      {
+        "id": "contract-number",
+        "type": "text",
+        "position": { "x": 0, "y": 60 },
+        "props": {
+          "content": "<p style='text-align: center; color: #6b7280; margin-bottom: 30px;'>Číslo smlouvy: <strong>{{ contract_number }}</strong></p>",
+          "align": "center"
+        }
+      },
+      {
+        "id": "intro",
+        "type": "text",
+        "position": { "x": 0, "y": 100 },
+        "props": {
+          "content": "<p style='text-align: justify; line-height: 1.8;'>uzavřená níže uvedeného dne, měsíce a roku mezi smluvními stranami:</p>",
+          "marginBottom": 20
+        }
+      },
+      {
+        "id": "party-supplier",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #1f2937; margin-top: 0;'>1. Zhotovitel</h3><table style='width: 100%; line-height: 1.8;'><tr><td style='width: 30%; padding: 5px;'><strong>Název:</strong></td><td style='padding: 5px;'>{{ supplier_name }}</td></tr><tr><td style='padding: 5px;'><strong>IČO:</strong></td><td style='padding: 5px;'>{{ supplier_ico }}</td></tr><tr><td style='padding: 5px;'><strong>Sídlo:</strong></td><td style='padding: 5px;'>{{ supplier_address }}</td></tr></table><p style='margin-top: 15px;'>(dále jen <strong>\"Zhotovitel\"</strong>)</p>",
+          "backgroundColor": "#f9fafb",
+          "borderColor": "#d1d5db",
+          "borderWidth": 1,
+          "padding": 20,
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "party-customer",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #1f2937; margin-top: 0;'>2. Objednatel</h3><table style='width: 100%; line-height: 1.8;'><tr><td style='width: 30%; padding: 5px;'><strong>Název:</strong></td><td style='padding: 5px;'>{{ customer_name }}</td></tr><tr><td style='padding: 5px;'><strong>IČO:</strong></td><td style='padding: 5px;'>{{ customer_ico }}</td></tr><tr><td style='padding: 5px;'><strong>Sídlo:</strong></td><td style='padding: 5px;'>{{ customer_address }}</td></tr></table><p style='margin-top: 15px;'>(dále jen <strong>\"Objednatel\"</strong>)</p>",
+          "backgroundColor": "#f9fafb",
+          "borderColor": "#d1d5db",
+          "borderWidth": 1,
+          "padding": 20,
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "separator-1",
+        "type": "line",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "color": "#1f2937",
+          "thickness": 2
+        }
+      },
+      {
+        "id": "article-1",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #1f2937; margin-top: 0;'>Článek I - Předmět smlouvy</h3><p style='text-align: justify; line-height: 1.8;'>Zhotovitel se zavazuje provést pro Objednatele dílo spočívající v:</p><div style='background-color: #f3f4f6; padding: 15px; margin: 15px 0; border-left: 4px solid #1f2937;'><p style='margin: 0; font-weight: bold;'>{{ title }}</p><p style='margin: 10px 0 0 0;'>{{ description }}</p></div><p style='text-align: justify; line-height: 1.8;'>Objednatel se zavazuje dílo převzít a zaplatit Zhotoviteli sjednanou cenu.</p>",
+          "backgroundColor": "white",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "article-2",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #1f2937; margin-top: 0;'>Článek II - Cena díla a platební podmínky</h3><ol style='line-height: 1.8;'><li>Cena díla je sjednána jako <strong>cena pevná</strong> ve výši:<div style='background-color: #dbeafe; padding: 20px; margin: 15px 0; text-align: center; border-radius: 8px;'><p style='margin: 0; font-size: 24px; font-weight: bold; color: #1e40af;'>{{ total | currency }}</p></div></li><li>Cena je stanovena <strong>včetně DPH</strong>.</li><li>Objednatel se zavazuje uhradit cenu díla do <strong>14 dnů</strong> od vystavení faktury.</li><li>Platba bude provedena <strong>bankovním převodem</strong> na účet Zhotovitele.</li></ol>",
+          "backgroundColor": "white",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "article-3",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #1f2937; margin-top: 0;'>Článek III - Termíny a místo plnění</h3><ol style='line-height: 1.8;'><li>Dílo bude dokončeno a předáno Objednateli nejpozději do: <strong>{{ effective_date | date }}</strong></li><li>Místem plnění je sídlo Objednatele nebo jiné místo dohodnuté smluvními stranami.</li><li>Dílo se považuje za dokončené okamžikem podpisu předávacího protokolu oběma smluvními stranami.</li></ol>",
+          "backgroundColor": "white",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "article-4",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #1f2937; margin-top: 0;'>Článek IV - Závěrečná ustanovení</h3><ol style='line-height: 1.8;'><li>Smlouva se uzavírá na dobu určitou, a to do splnění závazků obou smluvních stran.</li><li>Smlouva je vyhotovena ve <strong>dvou</strong> stejnopisech, z nichž každá smluvní strana obdrží po jednom.</li><li>Smlouva nabývá platnosti dnem podpisu oběma smluvními stranami.</li><li>Změny a doplňky této smlouvy lze provádět pouze formou písemných dodatků.</li><li>Vztahy výslovně neupravené touto smlouvou se řídí příslušnými ustanoveními občanského zákoníku.</li></ol>",
+          "backgroundColor": "white",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "notes-section",
+        "type": "text",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "{% if notes %}<div style='margin-top: 30px; padding: 15px; background-color: #fef3c7; border-left: 4px solid #f59e0b;'><strong>Poznámky:</strong><p style='margin: 10px 0 0 0; line-height: 1.6;'>{{ notes }}</p></div>{% endif %}",
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "signatures-date",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<p style='margin-top: 50px; text-align: center; font-size: 14px;'>V ........................... dne {{ contract_date | date }}</p>",
+          "backgroundColor": "white",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 50
+        }
+      },
+      {
+        "id": "signatures",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<table style='width: 100%; margin-top: 60px;'><tr><td style='width: 50%; vertical-align: top; text-align: center;'><div style='border-top: 1px solid #000; display: inline-block; width: 80%; padding-top: 10px;'><strong>{{ supplier_name }}</strong><br/><span style='font-size: 12px; color: #6b7280;'>Zhotovitel</span></div></td><td style='width: 50%; vertical-align: top; text-align: center;'><div style='border-top: 1px solid #000; display: inline-block; width: 80%; padding-top: 10px;'><strong>{{ customer_name }}</strong><br/><span style='font-size: 12px; color: #6b7280;'>Objednatel</span></div></td></tr></table>",
+          "backgroundColor": "white",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 60
+        }
+      }
+    ]
+  },
+  "page_settings": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margins": {
+      "top": 25,
+      "right": 25,
+      "bottom": 25,
+      "left": 25
+    }
+  },
+  "styles": {
+    "primaryColor": "#1f2937",
+    "fontFamily": "Arial",
+    "fontSize": 11
+  }
+}

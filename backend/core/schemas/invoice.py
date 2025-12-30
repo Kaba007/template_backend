@@ -145,6 +145,12 @@ class InvoiceBase(BaseModel):
     vat_mode: Optional[VatMode] = VatMode.WITH_VAT
     vat_note: Optional[str] = None
 
+    # EU/Czech specific fields
+    customer_vat_id_validated: Optional[bool] = False
+    customer_country_code: Optional[str] = None
+    reverse_charge_note: Optional[str] = None
+    export_declaration: Optional[str] = None
+
     # Platba
     payment_method: Optional[PaymentMethod] = PaymentMethod.BANK_TRANSFER
 
@@ -211,6 +217,10 @@ class InvoiceUpdate(BaseModel):
     exchange_rate: Optional[float] = None
     vat_mode: Optional[VatMode] = None
     vat_note: Optional[str] = None
+    customer_vat_id_validated: Optional[bool] = None
+    customer_country_code: Optional[str] = None
+    reverse_charge_note: Optional[str] = None
+    export_declaration: Optional[str] = None
     payment_method: Optional[PaymentMethod] = None
     status: Optional[InvoiceStatus] = None
     paid_amount: Optional[float] = None
@@ -282,6 +292,12 @@ class InvoicePublic(InvoiceBase):
     total_vat: float = 0.0
     total: float = 0.0
     total_in_words: Optional[str] = None
+
+    # EU/Czech specific fields
+    customer_vat_id_validated: bool = False
+    customer_country_code: Optional[str] = None
+    reverse_charge_note: Optional[str] = None
+    export_declaration: Optional[str] = None
 
     qr_payment_code: Optional[str] = None
     pdf_url: Optional[str] = None

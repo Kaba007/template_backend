@@ -1,4 +1,4 @@
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from 'flowbite-react';
+import { Button, Modal, ModalHeader, ModalBody, ModalFooter } from 'flowbite-react';
 import { useState } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../contexts/ToastContext';

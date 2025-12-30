@@ -12,11 +12,12 @@ from backend.core.models.deal import Deal, DealStatus, PaymentStatus, DealSequen
 from backend.core.models.invocie import Invoice, InvoiceType, InvoiceSequence
 from backend.core.models.company import Company
 from backend.core.schemas.deal import (
-    DealCreate, DealUpdate, DealPublic, DealSimple, 
+    DealCreate, DealUpdate, DealPublic, DealSimple,
     DealListItem, DealStats, LeadToDealConvert
 )
 from backend.core.schemas.invoice import InvoiceFromDealCreate, InvoiceFromDealResponse
 from backend.core.utils.search import apply_dynamic_filters, get_filter_params
+from backend.core.middleware.cache import cache, invalidate_cache
 
 router = APIRouter()
 
@@ -167,6 +168,7 @@ def enrich_deal_response(deal: Deal, db: Session) -> dict:
     response_model=List[DealPublic],
     dependencies=[Depends(require_permissions("deals", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="deals:list")
 async def list_deals(
     skip: int = 0,
     limit: int = 100,
@@ -231,6 +233,7 @@ async def list_deals(
     response_model=List[DealSimple],
     dependencies=[Depends(require_permissions("deals", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="deals:simple")
 async def list_deals_simple(
     search: Optional[str] = None,
     status: Optional[DealStatus] = None,
@@ -263,6 +266,7 @@ async def list_deals_simple(
     response_model=DealStats,
     dependencies=[Depends(require_permissions("deals", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="deals:stats")
 async def get_deal_stats(
     date_from: Optional[date] = None,
     date_to: Optional[date] = None,
@@ -336,6 +340,11 @@ async def create_deal(
     db.commit()
     db.refresh(deal)
 
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache("deals:simple:*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -344,6 +353,7 @@ async def create_deal(
     response_model=DealPublic,
     dependencies=[Depends(require_permissions("deals", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="deals:detail")
 async def get_deal(
     deal_id: int,
     db: Session = Depends(get_db),
@@ -399,6 +409,12 @@ async def update_deal(
     db.commit()
     db.refresh(deal)
 
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache("deals:simple:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -442,6 +458,13 @@ async def delete_deal(
         deal.is_active = False
 
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache("deals:simple:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return None
 
 
@@ -503,6 +526,13 @@ async def create_deal_from_lead(
 
     db.commit()
     db.refresh(deal)
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache("deals:simple:*")
+    invalidate_cache("deals:stats:*")
+    invalidate_cache("leads:list:*")  # Lead was converted
+    invalidate_cache("leads:stats:*")
 
     return enrich_deal_response(deal, db)
 
@@ -647,6 +677,12 @@ async def confirm_deal(
 
     db.commit()
     db.refresh(deal)
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -676,6 +712,12 @@ async def start_deal(
 
     db.commit()
     db.refresh(deal)
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -703,6 +745,12 @@ async def complete_deal(
 
     db.commit()
     db.refresh(deal)
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -735,6 +783,12 @@ async def cancel_deal(
 
     db.commit()
     db.refresh(deal)
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -766,6 +820,12 @@ async def recalculate_deal_payments(
 
     db.commit()
     db.refresh(deal)
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
+    invalidate_cache("deals:stats:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -801,4 +861,11 @@ async def bulk_delete_deals(
             deal.is_active = False
 
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("deals:list:*")
+    invalidate_cache("deals:simple:*")
+    invalidate_cache("deals:detail:*")
+    invalidate_cache("deals:stats:*")
+
     return None

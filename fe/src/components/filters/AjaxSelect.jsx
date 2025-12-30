@@ -41,6 +41,7 @@ export const AsyncSelectFilter = ({ filter, value, onChange, returnFullItem = fa
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
   const debounceRef = useRef(null);
+  const abortControllerRef = useRef(null);
   // Ref pro sledování, že výběr právě proběhl (abychom nevolali API zbytečně)
   const justSelectedRef = useRef(false);
 
@@ -121,10 +122,17 @@ export const AsyncSelectFilter = ({ filter, value, onChange, returnFullItem = fa
       return;
     }
 
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    abortControllerRef.current = new AbortController();
+
     setLoading(true);
     try {
       const response = await api.get(
-        `${endpoint}?${queryParamKey}=${encodeURIComponent(searchTerm)}`
+        `${endpoint}?${queryParamKey}=${encodeURIComponent(searchTerm)}`,
+        { signal: abortControllerRef.current.signal }
       );
       const data = response.data;
 
@@ -141,8 +149,10 @@ export const AsyncSelectFilter = ({ filter, value, onChange, returnFullItem = fa
 
       setOptions(mappedOptions);
     } catch (err) {
-      console.error('Error searching options:', err);
-      setOptions([]);
+      if (err.name !== 'AbortError') {
+        console.error('Error searching options:', err);
+        setOptions([]);
+      }
     } finally {
       setLoading(false);
     }

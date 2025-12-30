@@ -1,4 +1,4 @@
-import { Modal, ModalBody, ModalHeader } from 'flowbite-react';
+import { Modal, ModalHeader, ModalBody } from 'flowbite-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';

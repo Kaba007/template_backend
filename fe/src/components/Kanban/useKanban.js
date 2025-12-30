@@ -71,11 +71,12 @@ export const useKanban = (
   // Aktualizovat data když se změní initialData + enrichment
   useEffect(() => {
     const processData = async () => {
+      // Always set data, even if empty - this clears stale cache
       if (initialData && initialData.length > 0) {
         const enriched = await enrichData(initialData);
         setData(enriched);
       } else {
-        setData(initialData || []);
+        setData([]);
       }
     };
     processData();
@@ -99,6 +100,9 @@ export const useKanban = (
       return false;
     }
 
+    // Store original data for rollback
+    const originalData = [...data];
+
     // Optimistic update
     const updatedData = data.map(item =>
       item.id === itemId
@@ -115,21 +119,18 @@ export const useKanban = (
         [statusField]: newStatus,
       });
 
-      // Refresh data - onDataChange se postará o načtení s aktuálními filtry z URL
-      onDataChange?.();
+      // Refresh data from server to ensure consistency
+      if (onDataChange) {
+        await onDataChange();
+      }
 
       return true;
     } catch (err) {
       console.error('Status change error:', err);
       setError(err.response?.data?.message || 'Chyba při změně stavu');
 
-      // Rollback
-      const rolledBackData = data.map(item =>
-        item.id === itemId
-          ? { ...item, [statusField]: oldStatus }
-          : item
-      );
-      setData(rolledBackData);
+      // Rollback to original data
+      setData(originalData);
 
       return false;
     } finally {

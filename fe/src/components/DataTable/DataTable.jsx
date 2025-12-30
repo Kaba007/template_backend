@@ -9,11 +9,12 @@ import { ActionBar } from '../layout/ActionBar';
 import { BulkActionModal } from '../Modals/BulkActionModal';
 import { DeleteModal } from '../Modals/DeleteModal';
 import { FormModal } from '../Modals/FormModal';
+import { TabbedFormModal } from '../Modals/TabbedFormModal';
+import { SharedToolbar, SharedFilters, EmptyState } from '../Shared';
 import { DataTableBody } from './DataTableBody';
-import { DataTableFilters } from './DataTableFilters';
 import { DataTableHeader } from './DataTableHeader';
 import { DataTablePagination } from './DataTablePagination';
-import { DataTableToolbar } from './DataTableToolbar';
+import { TableSkeleton } from './TableSkeleton';
 import { FilterBanner } from './FilterBanner';
 import { useTableSelection } from './useTableSelection';
 
@@ -29,6 +30,7 @@ export const DataTable = ({ config }) => {
     title = 'Data',
     serverSideFiltering = true,
     formSections = [],
+    loading = false,
     // Nová konfigurace pro dokumenty
     documents = {
       enabled: false,
@@ -47,6 +49,7 @@ export const DataTable = ({ config }) => {
   // Local state pro stránkování a řazení
   const [currentPage, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
   const itemsPerPage = 10;
 
   // State pro dokumentový modal
@@ -297,16 +300,20 @@ export const DataTable = ({ config }) => {
   return (
     <div className="flex h-full">
       <div className="flex-1 space-y-4 overflow-auto">
-        <DataTableToolbar
+        <SharedToolbar
           title={title}
+          itemCount={paginatedData.length}
           selectedCount={selectedRows.length}
-          onBulkAction={handleBulkAction}
-          onExport={handleExport}
           onRefresh={refreshData}
           onCreate={actions.create !== false ? handleCreate : null}
-          actions={actions}
-          hasActiveFilters={urlFilters.length > 0}
+          onExport={handleExport}
+          onBulkDelete={selectedRows.length > 0 ? handleBulkAction : null}
+          onToggleFilters={() => setShowFilters(!showFilters)}
+          showFilters={showFilters}
           onClearFilters={handleClearAllFilters}
+          hasActiveFilters={urlFilters.length > 0}
+          actions={actions}
+          viewType="table"
         />
 
         {urlFilters.length > 0 && (
@@ -319,12 +326,9 @@ export const DataTable = ({ config }) => {
         )}
 
         {filters.length > 0 && (
-          <DataTableFilters
+          <SharedFilters
             filters={filters}
-            onFiltersChange={() => {
-              // Callback po změně filtrů - data se načtou automaticky
-              // přes useEffect v parent komponentě (LeadsPage)
-            }}
+            show={showFilters}
           />
         )}
 
@@ -339,29 +343,38 @@ export const DataTable = ({ config }) => {
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-              <DataTableHeader
-                columns={columns}
-                sortConfig={sortConfig}
-                onSort={handleSort}
-                allSelected={allSelected}
-                onSelectAll={handleSelectAll}
-                hasSelection={actions.bulkDelete !== false}
+            {loading ? (
+              <TableSkeleton rows={5} columns={columns.length} />
+            ) : paginatedData.length === 0 ? (
+              <EmptyState
+                title="Žádná data"
+                message={urlFilters.length > 0 ? "Zkuste změnit filtry nebo hledání." : "Zatím zde nejsou žádné záznamy."}
               />
-              <DataTableBody
-                columns={columns}
-                data={paginatedData}
-                selectedRows={selectedRows}
-                selectedItem={selectedItem}
-                onSelectRow={handleSelectRow}
-                onRowClick={handleRowClick}
-                onEdit={actions.edit !== false ? handleEdit : null}
-                onDelete={actions.delete !== false ? handleDelete : null}
-                hasSelection={actions.bulkDelete !== false}
-                onDocumentsClick={handleDocumentsClick}
-                documentsConfig={documents}
-              />
-            </table>
+            ) : (
+              <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                <DataTableHeader
+                  columns={columns}
+                  sortConfig={sortConfig}
+                  onSort={handleSort}
+                  allSelected={allSelected}
+                  onSelectAll={handleSelectAll}
+                  hasSelection={actions.bulkDelete !== false}
+                />
+                <DataTableBody
+                  columns={columns}
+                  data={paginatedData}
+                  selectedRows={selectedRows}
+                  selectedItem={selectedItem}
+                  onSelectRow={handleSelectRow}
+                  onRowClick={handleRowClick}
+                  onEdit={actions.edit !== false ? handleEdit : null}
+                  onDelete={actions.delete !== false ? handleDelete : null}
+                  hasSelection={actions.bulkDelete !== false}
+                  onDocumentsClick={handleDocumentsClick}
+                  documentsConfig={documents}
+                />
+              </table>
+            )}
           </div>
 
           <DataTablePagination
@@ -381,17 +394,35 @@ export const DataTable = ({ config }) => {
           endpoint={endpoints.delete}
         />
 
-        <FormModal
-          open={formModal.open}
-          item={formModal.item}
-          mode={formModal.mode}
-          columns={columns}
-          formSections={formSections}
-          formModalConfig={config.formModal}
-          onClose={() => setFormModal({ open: false, item: null, mode: 'create' })}
-          onSubmit={handleFormSubmit}
-          endpoints={endpoints}
-        />
+        {config.modalConfig?.useTabbedModal ? (
+          <TabbedFormModal
+            open={formModal.open}
+            item={formModal.item}
+            mode={formModal.mode}
+            columns={columns}
+            formSections={formSections}
+            formModalConfig={config.formModal}
+            onClose={() => setFormModal({ open: false, item: null, mode: 'create' })}
+            onSubmit={handleFormSubmit}
+            endpoints={endpoints}
+            entityType={config.modalConfig?.entityType || 'deal'}
+            tabs={config.modalConfig?.tabs}
+            enableNotes={config.modalConfig?.enableNotes !== false}
+            enableActivities={config.modalConfig?.enableActivities !== false}
+          />
+        ) : (
+          <FormModal
+            open={formModal.open}
+            item={formModal.item}
+            mode={formModal.mode}
+            columns={columns}
+            formSections={formSections}
+            formModalConfig={config.formModal}
+            onClose={() => setFormModal({ open: false, item: null, mode: 'create' })}
+            onSubmit={handleFormSubmit}
+            endpoints={endpoints}
+          />
+        )}
 
         <BulkActionModal
           open={bulkModal.open}

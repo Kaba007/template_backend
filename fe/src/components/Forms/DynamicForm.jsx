@@ -14,15 +14,24 @@ export const DynamicForm = ({
   onFormDataChange,
   // NOVÉ: Konfigurace sekcí pro accordion layout
   formSections,
+  // Support for controlled component pattern
+  formData: controlledFormData,
+  setFormData: controlledSetFormData,
 }) => {
-  const [formData, setFormData] = useState(initialValues);
+  const [internalFormData, setInternalFormData] = useState(initialValues);
   const [errors, setErrors] = useState({});
 
-  // Aktualizovat formData když se změní initialValues
+  // Use controlled formData if provided, otherwise use internal state
+  const formData = controlledFormData !== undefined ? controlledFormData : internalFormData;
+  const setFormData = controlledSetFormData || setInternalFormData;
+
+  // Aktualizovat formData když se změní initialValues (only for uncontrolled mode)
   useEffect(() => {
-    setFormData(initialValues);
-    setErrors({});
-  }, [initialValues]);
+    if (controlledFormData === undefined) {
+      setInternalFormData(initialValues);
+      setErrors({});
+    }
+  }, [initialValues, controlledFormData]);
 
   // Filtrovat pouze editovatelné sloupce (computed fields jsou readonly)
   const editableColumns = columns.filter(col => col.editable !== false && !col.computed);
@@ -56,10 +65,12 @@ export const DynamicForm = ({
     ...computedValues,
   }), [formData, computedValues]);
 
-  // Notifikovat parent o změně dat
+  // Notifikovat parent o změně dat (only if onFormDataChange is provided and stable)
   useEffect(() => {
-    onFormDataChange?.(mergedData);
-  }, [mergedData, onFormDataChange]);
+    if (onFormDataChange && typeof onFormDataChange === 'function') {
+      onFormDataChange(mergedData);
+    }
+  }, [mergedData]); // Intentionally not including onFormDataChange to prevent infinite loops
 
   // =====================================================
   // SESKUPENÍ POLÍ DO SEKCÍ

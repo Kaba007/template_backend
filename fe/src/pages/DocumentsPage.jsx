@@ -21,6 +21,7 @@ import {
 import api from '../api/client';
 import { DocumentPreview } from '../components/Documents/DocumentPreview';
 import { useToast } from '../contexts/ToastContext';
+import { ConfirmDialog } from '../components/Shared';
 
 // =====================================================
 // HELPERS
@@ -307,6 +308,12 @@ export const DocumentsPage = () => {
   // Modal state
   const [previewModal, setPreviewModal] = useState({ open: false, document: null });
 
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    message: '',
+    onConfirm: null,
+  });
+
   // =====================================================
   // DATA FETCHING
   // =====================================================
@@ -387,17 +394,21 @@ export const DocumentsPage = () => {
     }
   };
 
-  const handleDelete = async (doc) => {
-    if (!window.confirm(`Opravdu chcete smazat "${doc.filename}"?`)) return;
-
-    try {
-      await api.delete(`/api/v1/documents/${doc.id}`);
-      showToast('success', 'Dokument byl smazán');
-      fetchTree();
-    } catch (err) {
-      console.error('Error deleting document:', err);
-      showToast('error', 'Nepodařilo se smazat dokument');
-    }
+  const handleDelete = (doc) => {
+    setConfirmDialog({
+      open: true,
+      message: `Opravdu chcete smazat "${doc.filename}"?`,
+      onConfirm: async () => {
+        try {
+          await api.delete(`/api/v1/documents/${doc.id}`);
+          showToast('success', 'Dokument byl smazán');
+          fetchTree();
+        } catch (err) {
+          console.error('Error deleting document:', err);
+          showToast('error', 'Nepodařilo se smazat dokument');
+        }
+      },
+    });
   };
 
   const handlePreview = (doc) => {
@@ -728,6 +739,15 @@ export const DocumentsPage = () => {
         document={previewModal.document}
         onClose={() => setPreviewModal({ open: false, document: null })}
         onDownload={handleDownload}
+      />
+
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onClose={() => setConfirmDialog({ open: false, message: '', onConfirm: null })}
+        onConfirm={confirmDialog.onConfirm}
+        message={confirmDialog.message}
+        title="Smazat dokument"
+        variant="danger"
       />
     </div>
   );

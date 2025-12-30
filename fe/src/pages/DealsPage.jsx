@@ -1,29 +1,54 @@
-// src/pages/DealsPage.jsx - FINÁLNÍ VERZE
-import { Spinner } from 'flowbite-react';
-import { useCallback, useEffect, useState } from 'react';
+// src/pages/DealsPage.jsx - UNIFIED VIEW WITH TABS
+import { Spinner, Tabs, TabItem } from 'flowbite-react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import {
   HiOutlineCheck,
   HiOutlineDocumentText,
   HiOutlineEye,
-  HiOutlinePlay
+  HiOutlinePlay,
+  HiViewList,
+  HiViewBoards,
+  HiCalendar,
+  HiCurrencyDollar,
+  HiOfficeBuilding,
+  HiDocumentText,
+  HiChatAlt,
+  HiLightningBolt,
+  HiClock,
 } from 'react-icons/hi';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import api from '../api/client';
 import { DataTable } from '../components/DataTable/DataTable';
+import { KanbanBoard } from '../components/Kanban/KanbanBoard';
+import { TimelineView } from '../components/Timeline/TimelineView';
+import { NotesPanel } from '../components/Notes/NotesPanel';
+import { ActivityPanel } from '../components/Activity/ActivityPanel';
 import { useToast } from '../contexts/ToastContext';
+import { ConfirmDialog } from '../components/Shared';
 
 export const DealsPage = () => {
   const [loading, setLoading] = useState(true);
   const [deals, setDeals] = useState([]);
   const [error, setError] = useState(null);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Active view from URL path (table, kanban, or timeline)
+  const activeView = location.pathname.split('/').pop() || 'table';
 
   // Modal pro zrušení dealu
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [selectedDeal, setSelectedDeal] = useState(null);
   const { showToast } = useToast();
+
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    message: '',
+    title: '',
+    onConfirm: null,
+  });
 
   // Fetch data z API
   const fetchDeals = useCallback(async () => {
@@ -32,19 +57,15 @@ export const DealsPage = () => {
       const queryString = searchParams.toString();
       const url = `/api/v1/deals${queryString ? `?${queryString}` : ''}`;
 
-      console.log('🌐 Fetching URL:', url);
-
       const response = await api.get(url);
-      console.log('📦 Received deals:', response.data);
       setDeals(response.data);
-      showToast('success', `Data načtena`);
     } catch (err) {
       const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
       showToast('error', `Chyba při načítání záznamu: ${errorMsg}`);
     } finally {
       setLoading(false);
     }
-  }, [searchParams]);
+  }, [searchParams, showToast]);
 
   useEffect(() => {
     fetchDeals();
@@ -80,41 +101,59 @@ export const DealsPage = () => {
   // =====================================================
   // WORKFLOW HANDLERS
   // =====================================================
-  const handleConfirmDeal = async (deal) => {
-    if (!window.confirm(`Potvrdit deal "${deal.title}"?`)) return;
-    try {
-      await api.post(`/api/v1/deals/${deal.id}/confirm`);
-      fetchDeals();
-      showToast('success', `Data úspešně načtena`);
-    } catch (err) {
-      console.error('Error confirming deal:', err);
-      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
-      showToast('error', `Chyba při načítání dat: ${errorMsg}`);
-    }
+  const handleConfirmDeal = (deal) => {
+    setConfirmDialog({
+      open: true,
+      title: 'Potvrdit deal',
+      message: `Potvrdit deal "${deal.title}"?`,
+      onConfirm: async () => {
+        try {
+          await api.post(`/api/v1/deals/${deal.id}/confirm`);
+          fetchDeals();
+          showToast('success', `Data úspešně načtena`);
+        } catch (err) {
+          console.error('Error confirming deal:', err);
+          const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
+          showToast('error', `Chyba při načítání dat: ${errorMsg}`);
+        }
+      },
+    });
   };
 
-  const handleStartDeal = async (deal) => {
-    if (!window.confirm(`Zahájit realizaci dealu "${deal.title}"?`)) return;
-    try {
-      await api.post(`/api/v1/deals/${deal.id}/start`);
-      fetchDeals();
-      showToast('success', `Deal ${deal.deal_number} zahájen`);
-    } catch (err) {
-      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
-      showToast('error', `Chyba při změně stavu dealu: ${errorMsg}`);
-    }
+  const handleStartDeal = (deal) => {
+    setConfirmDialog({
+      open: true,
+      title: 'Zahájit deal',
+      message: `Zahájit realizaci dealu "${deal.title}"?`,
+      onConfirm: async () => {
+        try {
+          await api.post(`/api/v1/deals/${deal.id}/start`);
+          fetchDeals();
+          showToast('success', `Deal ${deal.deal_number} zahájen`);
+        } catch (err) {
+          const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
+          showToast('error', `Chyba při změně stavu dealu: ${errorMsg}`);
+        }
+      },
+    });
   };
 
-  const handleCompleteDeal = async (deal) => {
-    if (!window.confirm(`Označit deal "${deal.title}" jako dokončený?`)) return;
-    try {
-      await api.post(`/api/v1/deals/${deal.id}/complete`);
-      fetchDeals();
-      showToast('success', `Deal ${deal.deal_number} dokončen`);
-    } catch (err) {
-      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
-      showToast('error', `Chyba při změně stavu dealu: ${errorMsg}`);
-    }
+  const handleCompleteDeal = (deal) => {
+    setConfirmDialog({
+      open: true,
+      title: 'Dokončit deal',
+      message: `Označit deal "${deal.title}" jako dokončený?`,
+      onConfirm: async () => {
+        try {
+          await api.post(`/api/v1/deals/${deal.id}/complete`);
+          fetchDeals();
+          showToast('success', `Deal ${deal.deal_number} dokončen`);
+        } catch (err) {
+          const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
+          showToast('error', `Chyba při změně stavu dealu: ${errorMsg}`);
+        }
+      },
+    });
   };
 
   /**
@@ -230,6 +269,44 @@ export const DealsPage = () => {
 
     formModal: {
       size: '8xl',
+    },
+    // Modal Configuration with configurable tabs
+    // You can easily add custom tabs by adding objects to the tabs array:
+    // {
+    //   key: 'timeline',
+    //   label: 'Historie',
+    //   icon: HiClock,
+    //   component: TimelinePanel,  // Your custom component
+    //   requiresId: true,           // Only show when editing existing record
+    //   props: { ... }              // Optional props to pass to component
+    // }
+    modalConfig: {
+      useTabbedModal: true,
+      entityType: 'deal',
+      tabs: [
+        {
+          key: 'form',
+          label: 'Detail',
+          icon: HiDocumentText,
+          type: 'form',           // Built-in form type
+          alwaysShow: true,       // Show in both create and edit mode
+        },
+        {
+          key: 'notes',
+          label: 'Poznámky',
+          icon: HiChatAlt,
+          component: NotesPanel,
+          requiresId: true,       // Only show when record has been saved (edit mode)
+        },
+        {
+          key: 'activities',
+          label: 'Aktivity',
+          icon: HiLightningBolt,
+          component: ActivityPanel,
+          requiresId: true,
+        },
+        // Add more custom tabs here as needed
+      ],
     },
     formSections: [
       {
@@ -996,6 +1073,122 @@ export const DealsPage = () => {
   };
 
   // =====================================================
+  // KANBAN CONFIG
+  // =====================================================
+  const kanbanConfig = useMemo(() => ({
+    title: 'Sales Pipeline - Deals',
+    data: deals,
+    columns: [
+      { key: 'draft', label: '📝 Koncept', color: 'gray' },
+      { key: 'confirmed', label: '✅ Potvrzeno', color: 'blue' },
+      { key: 'in_progress', label: '🔄 V realizaci', color: 'yellow' },
+      { key: 'completed', label: '✔️ Dokončeno', color: 'green' },
+      { key: 'cancelled', label: '❌ Zrušeno', color: 'red' },
+    ],
+    statusField: 'status',
+    fields: tableConfig.columns,
+    formSections: tableConfig.formSections,
+    formModal: tableConfig.formModal,
+    modalConfig: tableConfig.modalConfig,
+    endpoints: {
+      ...tableConfig.endpoints,
+      updateStatus: '/api/v1/deals', // For drag-and-drop status changes
+    },
+    actions: tableConfig.actions,
+    filters: tableConfig.filters,
+    contextActions: tableConfig.contextActions,
+    cardConfig: {
+      displayFields: ['deal_number', 'title', 'company_id', 'total', 'status'],
+      cardColor: (deal) => {
+        if (deal.payment_status === 'paid') return 'green';
+        if (deal.payment_status === 'overdue') return 'red';
+        if (deal.payment_status === 'pending') return 'yellow';
+        return 'gray';
+      },
+      cardIcon: (deal) => {
+        const iconMap = {
+          draft: HiOutlineDocumentText,
+          confirmed: HiOutlineCheck,
+          in_progress: HiOutlinePlay,
+          completed: HiOutlineCheck,
+          cancelled: HiOutlineEye,
+        };
+        return iconMap[deal.status] || HiCurrencyDollar;
+      },
+      showAvatar: true,
+      avatarInitials: (deal) => {
+        if (deal.company_name) {
+          return deal.company_name.substring(0, 2).toUpperCase();
+        }
+        return 'NA';
+      },
+      avatarLabel: (deal) => deal.company_name || 'No Company',
+      cardBadges: [
+        {
+          field: 'payment_status',
+          getColor: (value) => {
+            const colorMap = {
+              paid: 'success',
+              pending: 'warning',
+              overdue: 'failure',
+              partial: 'info',
+            };
+            return colorMap[value] || 'gray';
+          },
+          formatValue: (value) => {
+            const labelMap = {
+              paid: '✅ Zaplaceno',
+              pending: '⏳ Čeká na platbu',
+              overdue: '❌ Po splatnosti',
+              partial: '💰 Částečně zaplaceno',
+            };
+            return labelMap[value] || value;
+          },
+        },
+      ],
+    },
+    onDataChange: fetchDeals,
+  }), [deals, fetchDeals, tableConfig]);
+
+  // =====================================================
+  // TIMELINE CONFIG
+  // =====================================================
+  const timelineConfig = useMemo(() => ({
+    title: 'Časová osa objednávek',
+    data: deals,
+    timeline: {
+      startDateField: 'deal_date',
+      endDateField: 'delivery_date',
+      fallbackStartField: 'created_at',
+      fallbackEndField: 'expected_close_date',
+      rowHeight: 40,
+      dayWidth: 30,
+      colorBy: 'status',
+      colorMap: {
+        draft: '#9CA3AF',
+        confirmed: '#3B82F6',
+        in_progress: '#F59E0B',
+        completed: '#10B981',
+        cancelled: '#EF4444',
+      },
+      enableDrag: true,
+      enableClick: true,
+    },
+    rowConfig: {
+      displayFields: ['deal_number', 'title', 'company_name', 'total'],
+    },
+    fields: tableConfig.columns,
+    formSections: tableConfig.formSections,
+    formModal: tableConfig.formModal,
+    modalConfig: tableConfig.modalConfig,
+    columns: tableConfig.columns,
+    endpoints: tableConfig.endpoints,
+    actions: tableConfig.actions,
+    filters: tableConfig.filters,
+    onDataChange: fetchDeals,
+  }), [deals, fetchDeals, tableConfig]);
+
+  // =====================================================
   // RENDER
   // =====================================================
   if (loading && deals.length === 0) {
@@ -1026,7 +1219,50 @@ export const DealsPage = () => {
 
   return (
     <div className="p-6">
-      <DataTable config={tableConfig} />
+      <Tabs
+        aria-label="Deal views"
+        onActiveTabChange={(tab) => {
+          const views = ['table', 'kanban', 'timeline'];
+          const selectedView = views[tab];
+          if (selectedView && selectedView !== activeView) {
+            // Preserve current search params when switching views
+            navigate(`/deals/${selectedView}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`);
+          }
+        }}
+      >
+        <TabItem
+          active={activeView === 'table'}
+          title="Tabulka"
+          icon={HiViewList}
+        >
+          <DataTable config={tableConfig} />
+        </TabItem>
+
+        <TabItem
+          active={activeView === 'kanban'}
+          title="Kanban"
+          icon={HiViewBoards}
+        >
+          <KanbanBoard config={kanbanConfig} />
+        </TabItem>
+
+        <TabItem
+          active={activeView === 'timeline'}
+          title="Timeline"
+          icon={HiCalendar}
+        >
+          <TimelineView config={timelineConfig} />
+        </TabItem>
+      </Tabs>
+
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onClose={() => setConfirmDialog({ open: false, message: '', title: '', onConfirm: null })}
+        onConfirm={confirmDialog.onConfirm}
+        message={confirmDialog.message}
+        title={confirmDialog.title}
+        variant="info"
+      />
     </div>
   );
 };

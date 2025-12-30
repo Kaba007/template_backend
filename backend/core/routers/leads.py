@@ -11,6 +11,7 @@ from backend.core.models.lead import Lead, LeadStatus
 from backend.core.models.company import Company  # Import Company
 from backend.core.schemas.lead import LeadCreate, LeadUpdate, LeadPublic, LeadStats
 from backend.core.utils.search import apply_dynamic_filters, get_filter_params
+from backend.core.middleware.cache import cache, invalidate_cache
 
 router = APIRouter()
 
@@ -88,6 +89,7 @@ def enrich_lead_with_company(lead: Lead, db: Session) -> dict:
     response_model=List[LeadPublic],
     dependencies=[Depends(require_permissions("leads", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="leads:list")
 async def list_leads(
     skip: int = 0,
     limit: int = 100,
@@ -161,7 +163,11 @@ async def create_lead(
     db.add(lead)
     db.commit()
     db.refresh(lead)
-    
+
+    # Invalidate cache
+    invalidate_cache("leads:list:*")
+    invalidate_cache("leads:stats:*")
+
     return enrich_lead_with_company(lead, db)
 
 
@@ -170,6 +176,7 @@ async def create_lead(
     response_model=LeadPublic,
     dependencies=[Depends(require_permissions("leads", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="leads:detail")
 async def get_lead(
     lead_id: int,
     db: Session = Depends(get_db),
@@ -221,10 +228,15 @@ async def update_lead(
     
     for field, value in update_data.items():
         setattr(lead, field, value)
-    
+
     db.commit()
     db.refresh(lead)
-    
+
+    # Invalidate cache
+    invalidate_cache("leads:list:*")
+    invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
+    invalidate_cache("leads:stats:*")
+
     return enrich_lead_with_company(lead, db)
 
 
@@ -242,9 +254,15 @@ async def delete_lead(
     lead = db.query(Lead).filter(Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
-    
+
     db.delete(lead)
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("leads:list:*")
+    invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
+    invalidate_cache("leads:stats:*")
+
     return None
 
 
@@ -261,6 +279,12 @@ async def bulk_delete_leads(
     """Hromadné mazání leadů."""
     db.query(Lead).filter(Lead.id.in_(ids)).delete(synchronize_session=False)
     db.commit()
+
+    # Invalidate cache
+    invalidate_cache("leads:list:*")
+    invalidate_cache("leads:detail:*")
+    invalidate_cache("leads:stats:*")
+
     return None
 
 
@@ -269,6 +293,7 @@ async def bulk_delete_leads(
     response_model=LeadStats,
     dependencies=[Depends(require_permissions("leads", PermissionType.READ))]
 )
+@cache(ttl=300, prefix="leads:stats")
 async def get_lead_stats(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -326,10 +351,15 @@ async def convert_lead(
     lead.converted_at = datetime.utcnow()
     if deal_id:
         lead.converted_to_deal_id = deal_id
-    
+
     db.commit()
     db.refresh(lead)
-    
+
+    # Invalidate cache
+    invalidate_cache("leads:list:*")
+    invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
+    invalidate_cache("leads:stats:*")
+
     return enrich_lead_with_company(lead, db)
 
 
@@ -366,8 +396,13 @@ async def qualify_lead(
         lead.is_qualified = True
         if lead.status == LeadStatus.NEW:
             lead.status = LeadStatus.QUALIFIED
-    
+
     db.commit()
     db.refresh(lead)
-    
+
+    # Invalidate cache
+    invalidate_cache("leads:list:*")
+    invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
+    invalidate_cache("leads:stats:*")
+
     return enrich_lead_with_company(lead, db)

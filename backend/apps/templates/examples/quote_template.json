@@ -1,0 +1,185 @@
+{
+  "name": "Professional Quote Template",
+  "description": "Modern quote/proposal template for deals",
+  "category_slug": "quotes",
+  "template_json": {
+    "components": [
+      {
+        "id": "header",
+        "type": "header",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<div style='display: flex; justify-content: space-between; align-items: center;'><div><h1 style='color: #059669; margin: 0;'>CENOVÁ NABÍDKA</h1><p style='margin: 5px 0; color: #6b7280;'>{{ deal_number }}</p></div><div style='text-align: right;'><h2 style='margin: 0; color: #059669;'>{{ company_name }}</h2></div></div>",
+          "align": "left"
+        }
+      },
+      {
+        "id": "intro-box",
+        "type": "box",
+        "position": { "x": 0, "y": 100 },
+        "props": {
+          "content": "<h2 style='color: #059669; margin-top: 0;'>{{ title }}</h2><p style='line-height: 1.8;'>{{ description }}</p>",
+          "backgroundColor": "#f0fdf4",
+          "borderColor": "#059669",
+          "borderWidth": 1,
+          "padding": 20
+        }
+      },
+      {
+        "id": "contact-info",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #059669; margin-top: 20px;'>Kontaktní údaje</h3><table style='width: 100%;'><tr><td style='padding: 5px;'><strong>Firma:</strong></td><td style='padding: 5px;'>{{ company_name }}</td></tr><tr><td style='padding: 5px;'><strong>Kontaktní osoba:</strong></td><td style='padding: 5px;'>{{ contact_person }}</td></tr><tr><td style='padding: 5px;'><strong>Email:</strong></td><td style='padding: 5px;'>{{ email }}</td></tr><tr><td style='padding: 5px;'><strong>Telefon:</strong></td><td style='padding: 5px;'>{{ phone }}</td></tr></table>",
+          "backgroundColor": "transparent",
+          "borderWidth": 0,
+          "padding": 0,
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "dates-info",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<div style='display: flex; gap: 30px; margin: 20px 0;'><div><strong>Datum nabídky:</strong> {{ deal_date | date }}</div><div><strong>Předpokládané dodání:</strong> {{ delivery_date | date }}</div></div>",
+          "backgroundColor": "#f3f4f6",
+          "borderWidth": 0,
+          "padding": 15,
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "separator",
+        "type": "line",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "color": "#059669",
+          "thickness": 2
+        }
+      },
+      {
+        "id": "items-section-title",
+        "type": "text",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h2 style='color: #059669; margin-top: 30px;'>Kalkulace nabídky</h2>",
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "items-table",
+        "type": "table",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "dataSource": "items",
+          "showHeader": true,
+          "columns": [
+            {
+              "title": "Položka",
+              "dataIndex": "name",
+              "width": "35%"
+            },
+            {
+              "title": "Popis",
+              "dataIndex": "description",
+              "width": "30%"
+            },
+            {
+              "title": "Množství",
+              "dataIndex": "quantity",
+              "width": "8%"
+            },
+            {
+              "title": "Jedn.",
+              "dataIndex": "unit",
+              "width": "7%"
+            },
+            {
+              "title": "Cena/jedn.",
+              "dataIndex": "unit_price",
+              "width": "10%"
+            },
+            {
+              "title": "Celkem",
+              "dataIndex": "item.quantity * item.unit_price",
+              "width": "10%"
+            }
+          ]
+        }
+      },
+      {
+        "id": "pricing-summary",
+        "type": "box",
+        "position": { "x": 55, "y": 0 },
+        "props": {
+          "content": "<table style='width: 100%;'><tr><td style='padding: 10px; text-align: right;'>Mezisoučet:</td><td style='padding: 10px; text-align: right; font-weight: bold;'>{{ subtotal | currency }}</td></tr>{% if discount > 0 %}<tr><td style='padding: 10px; text-align: right;'>Sleva ({{ discount }}%):</td><td style='padding: 10px; text-align: right; color: #ef4444;'>-{{ discount_amount | currency }}</td></tr>{% endif %}<tr><td style='padding: 10px; text-align: right;'>Základ:</td><td style='padding: 10px; text-align: right;'>{{ subtotal_after_discount | currency }}</td></tr><tr><td style='padding: 10px; text-align: right;'>DPH:</td><td style='padding: 10px; text-align: right;'>{{ total_vat | currency }}</td></tr><tr style='background-color: #059669; color: white;'><td style='padding: 15px; text-align: right; font-size: 18px; font-weight: bold;'>Celková cena:</td><td style='padding: 15px; text-align: right; font-size: 20px; font-weight: bold;'>{{ total | currency }}</td></tr></table>",
+          "backgroundColor": "white",
+          "borderColor": "#059669",
+          "borderWidth": 2,
+          "padding": 0,
+          "marginTop": 20
+        }
+      },
+      {
+        "id": "terms-section",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<h3 style='color: #059669; margin-top: 40px;'>Podmínky nabídky</h3><ul style='line-height: 1.8;'><li>Nabídka je platná <strong>30 dní</strong> od data vystavení</li><li>Ceny jsou uvedeny <strong>včetně DPH</strong></li><li>Platební podmínky: <strong>14 dní od vystavení faktury</strong></li><li>Dodací lhůta: Dle aktuálních kapacit, předpokládaně {{ delivery_date | date }}</li></ul>",
+          "backgroundColor": "#f0fdf4",
+          "borderColor": "#059669",
+          "borderWidth": 1,
+          "padding": 20,
+          "marginTop": 40
+        }
+      },
+      {
+        "id": "notes-section",
+        "type": "text",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "{% if notes %}<div style='margin-top: 30px; padding: 20px; background-color: #fef3c7; border-left: 5px solid #f59e0b;'><h4 style='margin-top: 0; color: #92400e;'>Dodatečné informace</h4><p style='margin: 0; line-height: 1.6;'>{{ notes }}</p></div>{% endif %}",
+          "marginTop": 30
+        }
+      },
+      {
+        "id": "cta-section",
+        "type": "box",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<div style='text-align: center; padding: 30px;'><h3 style='color: #059669; margin-top: 0;'>Děkujeme za zájem o naše služby!</h3><p style='font-size: 14px; color: #6b7280;'>V případě dotazů nás neváhejte kontaktovat.</p></div>",
+          "backgroundColor": "#f9fafb",
+          "borderColor": "#e5e7eb",
+          "borderWidth": 1,
+          "padding": 0,
+          "marginTop": 40
+        }
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "position": { "x": 0, "y": 0 },
+        "props": {
+          "content": "<div style='margin-top: 50px; padding-top: 20px; border-top: 2px solid #059669; text-align: center; font-size: 10px; color: #6b7280;'>Nabídka vygenerována: {{ created_at | date }}<br/>{{ deal_number }} | Platnost: 30 dní</div>",
+          "align": "center"
+        }
+      }
+    ]
+  },
+  "page_settings": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margins": {
+      "top": 20,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+    }
+  },
+  "styles": {
+    "primaryColor": "#059669",
+    "fontFamily": "Arial",
+    "fontSize": 12
+  }
+}

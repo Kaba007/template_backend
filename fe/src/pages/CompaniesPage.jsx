@@ -6,9 +6,17 @@ import api from '../api/client';
 import { DataTable } from '../components/DataTable/DataTable';
 import {
   HiOutlineDocumentAdd,
-  HiOutlineViewList
+  HiOutlineViewList,
+  HiDocumentText,
+  HiChatAlt,
+  HiLightningBolt,
+  HiUserGroup,
 } from 'react-icons/hi';
 import { useNavigate } from 'react-router-dom';
+import { NotesPanel } from '../components/Notes/NotesPanel';
+import { ActivityPanel } from '../components/Activity/ActivityPanel';
+import { ContactsPanel } from '../components/Contacts/ContactsPanel';
+import { useToast } from '../contexts/ToastContext';
 
 export const CompaniesPage = () => {
   const [loading, setLoading] = useState(true);
@@ -16,15 +24,35 @@ export const CompaniesPage = () => {
   const [error, setError] = useState(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
+
   const fetchCompanies = useCallback(async () => {
+    console.log('🔄 fetchCompanies called');
     try {
       setLoading(true);
       const queryString = searchParams.toString();
       const url = `/api/v1/companies${queryString ? `?${queryString}` : ''}`;
+      console.log('📡 Fetching:', url);
       const response = await api.get(url);
+      console.log('📥 Received companies:', response.data.length);
+
+      // Check for duplicate IDs
+      const ids = response.data.map(c => c.id);
+      const uniqueIds = new Set(ids);
+      if (ids.length !== uniqueIds.size) {
+        console.error('⚠️ DUPLICATE IDs DETECTED!', {
+          total: ids.length,
+          unique: uniqueIds.size,
+          duplicates: ids.filter((id, index) => ids.indexOf(id) !== index)
+        });
+      }
+
       setCompanies(response.data);
+      // Don't show toast on successful load - too noisy
     } catch (err) {
       setError(err.message);
+      const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message;
+      showToast('error', `Chyba při načítání dat: ${errorMsg}`);
       console.error('Error fetching companies:', err);
     } finally {
       setLoading(false);
@@ -36,10 +64,45 @@ export const CompaniesPage = () => {
   }, [fetchCompanies]);
 
 const tableConfig = {
-        title: 'Správa Společností',
+    title: 'Správa Společností',
     serverSideFiltering: true,
     formModal: {
-      size: '5xl',
+      size: '8xl',
+    },
+    // Modal Configuration with tabs
+    modalConfig: {
+      useTabbedModal: true,
+      entityType: 'company',
+      tabs: [
+        {
+          key: 'form',
+          label: 'Detail',
+          icon: HiDocumentText,
+          type: 'form',
+          alwaysShow: true,
+        },
+        {
+          key: 'notes',
+          label: 'Poznámky',
+          icon: HiChatAlt,
+          component: NotesPanel,
+          requiresId: true,
+        },
+        {
+          key: 'activities',
+          label: 'Aktivity',
+          icon: HiLightningBolt,
+          component: ActivityPanel,
+          requiresId: true,
+        },
+        {
+          key: 'contacts',
+          label: 'Kontakty',
+          icon: HiUserGroup,
+          component: ContactsPanel,
+          requiresId: true,
+        },
+      ],
     },
     formSections: [
       {
