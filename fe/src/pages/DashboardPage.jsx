@@ -1,110 +1,276 @@
-import { Button, Card } from 'flowbite-react';
+// fe/src/pages/DashboardPage.jsx
+import { useState, useEffect } from 'react';
+import { Button, Spinner, Card } from 'flowbite-react';
+import GridLayout from 'react-grid-layout';
 import { useNavigate } from 'react-router-dom';
-import { PermissionGuard } from '../components/PermissionGuard';
+import { HiPlus, HiCog, HiRefresh, HiSave, HiPencil, HiEye, HiFilter } from 'react-icons/hi';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { useDashboard } from '../hooks/useDashboard';
+import { DashboardWidget } from '../components/Dashboard/DashboardWidget';
+import { WidgetLibrary } from '../components/Dashboard/WidgetLibrary';
+import { QuickLinksSection } from '../components/Dashboard/QuickLinksSection';
+import 'react-grid-layout/css/styles.css';
+import 'react-resizable/css/styles.css';
 
 export const DashboardPage = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { showToast } = useToast();
+
+  // Dashboard state
+  const { config, loading, updateConfig, addWidget, removeWidget, resetToDefault } = useDashboard();
+  const [editMode, setEditMode] = useState(false);
+  const [widgetLibraryOpen, setWidgetLibraryOpen] = useState(false);
+  const [localLayout, setLocalLayout] = useState([]);
+  const [hasChanges, setHasChanges] = useState(false);
+
+  // Initialize layout from config
+  useEffect(() => {
+    if (config?.layout) {
+      setLocalLayout(config.layout);
+    }
+  }, [config]);
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+    try {
+      await logout();
+      navigate('/login');
+    } catch (error) {
+      showToast('error', 'Chyba při odhlašování');
+    }
   };
 
-  return (
-    <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <Button onClick={handleLogout} color="failure">
-          Odhlásit se
-        </Button>
+  const handleLayoutChange = (newLayout) => {
+    if (!editMode) return;
+
+    // Update positions in local layout
+    const updatedLayout = localLayout.map((widget) => {
+      const layoutItem = newLayout.find((l) => l.i === widget.id);
+      if (layoutItem) {
+        return {
+          ...widget,
+          position: {
+            x: layoutItem.x,
+            y: layoutItem.y,
+            w: layoutItem.w,
+            h: layoutItem.h,
+          },
+        };
+      }
+      return widget;
+    });
+
+    setLocalLayout(updatedLayout);
+    setHasChanges(true);
+  };
+
+  const handleSaveLayout = async () => {
+    try {
+      await updateConfig(localLayout);
+      setHasChanges(false);
+      setEditMode(false);
+      showToast('success', 'Dashboard uložen');
+    } catch (err) {
+      showToast('error', 'Chyba při ukládání: ' + err.message);
+    }
+  };
+
+  const handleAddWidget = async (widget) => {
+    try {
+      // Find next available position
+      const maxY = localLayout.reduce((max, w) => Math.max(max, w.position.y + w.position.h), 0);
+
+      const newWidget = {
+        ...widget,
+        position: {
+          ...widget.position,
+          y: maxY, // Place at bottom
+        },
+      };
+
+      const updatedLayout = [...localLayout, newWidget];
+      setLocalLayout(updatedLayout);
+      setHasChanges(true);
+      showToast('success', 'Widget přidán');
+    } catch (err) {
+      showToast('error', 'Chyba při přidávání widgetu: ' + err.message);
+    }
+  };
+
+  const handleRemoveWidget = (widgetId) => {
+    const updatedLayout = localLayout.filter((w) => w.id !== widgetId);
+    setLocalLayout(updatedLayout);
+    setHasChanges(true);
+    showToast('success', 'Widget odebrán');
+  };
+
+  const handleUpdateWidget = (updatedWidget) => {
+    const updatedLayout = localLayout.map((w) =>
+      w.id === updatedWidget.id ? updatedWidget : w
+    );
+    setLocalLayout(updatedLayout);
+    setHasChanges(true);
+    showToast('success', 'Widget aktualizován');
+  };
+
+  const handleResetToDefault = async () => {
+    if (window.confirm('Opravdu chcete resetovat dashboard na výchozí nastavení?')) {
+      try {
+        await resetToDefault();
+        setHasChanges(false);
+        setEditMode(false);
+        showToast('success', 'Dashboard resetován');
+      } catch (err) {
+        showToast('error', 'Chyba při resetování: ' + err.message);
+      }
+    }
+  };
+
+  const handleCancelEdit = () => {
+    if (hasChanges) {
+      if (window.confirm('Máte neuložené změny. Opravdu chcete zrušit úpravy?')) {
+        setLocalLayout(config?.layout || []);
+        setHasChanges(false);
+        setEditMode(false);
+      }
+    } else {
+      setEditMode(false);
+    }
+  };
+
+  // Convert widget layout to react-grid-layout format
+  const gridLayout = localLayout.map((widget) => ({
+    i: widget.id,
+    x: widget.position.x,
+    y: widget.position.y,
+    w: widget.position.w,
+    h: widget.position.h,
+    minW: widget.type === 'kpi_card' ? 2 : 3,
+    minH: 1,
+  }));
+
+  if (loading && !config) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Spinner size="xl" />
+        <span className="ml-3 text-lg">Načítám dashboard...</span>
       </div>
+    );
+  }
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Základní info o uživateli - vidí každý */}
-        <Card>
-          <h2 className="text-xl font-bold mb-4">Profil</h2>
-          <p><strong>Client ID:</strong> {user?.client_id}</p>
-          <p><strong>User ID:</strong> {user?.user_id}</p>
-          <p><strong>Aktivní:</strong> {user?.is_active ? 'Ano' : 'Ne'}</p>
-        </Card>
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="container mx-auto p-6 max-w-screen-2xl">
+          {/* Header */}
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+              <p className="text-gray-500 dark:text-gray-400 mt-1">
+                Vítejte, {user?.client_id}
+              </p>
+            </div>
 
-        {/* Oprávnění - vidí každý */}
-        <Card>
-          <h2 className="text-xl font-bold mb-4">Vaše oprávnění</h2>
-          {user?.permissions && user.permissions.length > 0 ? (
-            <div className="space-y-3">
-              {user.permissions.map((perm, index) => (
-                <div key={index} className="border-l-4 border-blue-500 pl-3">
-                  <p className="font-semibold text-gray-700">{perm.module_name}</p>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {perm.permissions.map((permission, permIndex) => (
-                      <span
-                        key={permIndex}
-                        className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded"
-                      >
-                        {permission}
-                      </span>
-                    ))}
-                  </div>
+            <div className="flex gap-2">
+              {!editMode ? (
+                <>
+                  <Button size="sm" color="light" onClick={() => setEditMode(true)}>
+                    <HiPencil className="mr-2 h-4 w-4" />
+                    Upravit dashboard
+                  </Button>
+                  <Button size="sm" color="light" onClick={() => navigate('/settings')}>
+                    <HiCog className="mr-2 h-4 w-4" />
+                    Nastavení
+                  </Button>
+                  <Button size="sm" color="failure" onClick={handleLogout}>
+                    Odhlásit se
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button size="sm" color="green" onClick={handleSaveLayout} disabled={!hasChanges}>
+                    <HiSave className="mr-2 h-4 w-4" />
+                    Uložit změny
+                  </Button>
+                  <Button size="sm" color="blue" onClick={() => setWidgetLibraryOpen(true)}>
+                    <HiPlus className="mr-2 h-4 w-4" />
+                    Přidat widget
+                  </Button>
+                  <Button size="sm" color="yellow" onClick={handleResetToDefault}>
+                    <HiRefresh className="mr-2 h-4 w-4" />
+                    Resetovat
+                  </Button>
+                  <Button size="sm" color="gray" onClick={handleCancelEdit}>
+                    <HiEye className="mr-2 h-4 w-4" />
+                    Zrušit
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Edit Mode Notice */}
+          {editMode && (
+            <div className="mb-4 p-4 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg">
+              <p className="text-sm text-blue-800 dark:text-blue-200">
+                Režim úprav: Přetahujte widgety pro změnu pozice. Klikněte na X pro odebrání widgetu.
+                {hasChanges && <strong className="ml-2">Máte neuložené změny!</strong>}
+              </p>
+            </div>
+          )}
+
+          {/* Quick Links Section */}
+          <div className="mb-6">
+            <QuickLinksSection />
+          </div>
+
+          {/* Grid Layout */}
+          {localLayout.length > 0 ? (
+            <GridLayout
+              className="layout"
+              layout={gridLayout}
+              cols={12}
+              rowHeight={150}
+              width={1400}
+              isDraggable={editMode}
+              isResizable={editMode}
+              onLayoutChange={handleLayoutChange}
+              draggableHandle=".drag-handle"
+            >
+              {localLayout.map((widget) => (
+                <div key={widget.id} className={editMode ? 'drag-handle cursor-move' : ''}>
+                  <DashboardWidget
+                    widget={widget}
+                    onRemove={handleRemoveWidget}
+                    onUpdate={handleUpdateWidget}
+                    editMode={editMode}
+                  />
                 </div>
               ))}
-            </div>
+            </GridLayout>
           ) : (
-            <p className="text-gray-500">Žádná speciální oprávnění</p>
+            <div className="text-center py-12">
+              <Card>
+                <p className="text-gray-500 dark:text-gray-400 mb-4">
+                  Dashboard je prázdný. Přidejte si widgety pro zobrazení dat.
+                </p>
+                <Button color="blue" onClick={() => {
+                  setEditMode(true);
+                  setWidgetLibraryOpen(true);
+                }}>
+                  <HiPlus className="mr-2 h-5 w-5" />
+                  Přidat první widget
+                </Button>
+              </Card>
+            </div>
           )}
-        </Card>
 
-        {/* Obsah jen pro adminy */}
-        <PermissionGuard requireAdmin="admin">
-          <Card className="border-2 border-blue-500">
-            <h2 className="text-xl font-bold mb-4 text-blue-600">
-              Admin Panel
-            </h2>
-            <p>Tento obsah vidí pouze administrátoři!</p>
-            <Button className="mt-4">Spravovat uživatele</Button>
-          </Card>
-        </PermissionGuard>
-
-        {/* Obsah jen pro uživatele s write právy na users */}
-        <PermissionGuard requireWrite="users">
-          <Card className="border-2 border-green-500">
-            <h2 className="text-xl font-bold mb-4 text-green-600">
-              Správa uživatelů
-            </h2>
-            <p>Můžete editovat uživatele!</p>
-            <Button className="mt-4" color="success">
-              Přidat uživatele
-            </Button>
-          </Card>
-        </PermissionGuard>
-
-        {/* Obsah jen pro read práva na tasks */}
-        <PermissionGuard requireRead="tasks">
-          <Card className="border-2 border-yellow-500">
-            <h2 className="text-xl font-bold mb-4 text-yellow-600">
-              Úkoly
-            </h2>
-            <p>Můžete zobrazit úkoly!</p>
-            <Button className="mt-4" color="warning">
-              Zobrazit úkoly
-            </Button>
-          </Card>
-        </PermissionGuard>
-
-        {/* Obsah pro modul */}
-        <PermissionGuard module="client_card">
-          <Card className="border-2 border-purple-500">
-            <h2 className="text-xl font-bold mb-4 text-purple-600">
-              Klientské karty
-            </h2>
-            <p>Máte přístup k modulu klientských karet</p>
-            <Button className="mt-4" color="purple">
-              Otevřít karty
-            </Button>
-          </Card>
-        </PermissionGuard>
+        {/* Widget Library Modal */}
+        <WidgetLibrary
+          open={widgetLibraryOpen}
+          onClose={() => setWidgetLibraryOpen(false)}
+          onAddWidget={handleAddWidget}
+        />
       </div>
     </div>
   );

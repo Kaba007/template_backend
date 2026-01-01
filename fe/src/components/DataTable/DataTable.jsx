@@ -1,7 +1,8 @@
 // src/components/DataTable/DataTable.jsx
-import { Card, Spinner } from 'flowbite-react';
+import { Card, Spinner, Button, Dropdown } from 'flowbite-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { HiFilter, HiRefresh, HiPlus } from 'react-icons/hi';
 import { useDataEnrichment } from '../../hooks/useDataEnrichment';
 import { exportToCSV, exportToExcel } from '../../utils/exportUtils';
 import { DocumentModal } from '../Documents/DocumentModal';
@@ -17,6 +18,7 @@ import { DataTablePagination } from './DataTablePagination';
 import { TableSkeleton } from './TableSkeleton';
 import { FilterBanner } from './FilterBanner';
 import { useTableSelection } from './useTableSelection';
+import { SavedFiltersDropdown } from './SavedFiltersDropdown';
 
 export const DataTable = ({ config }) => {
   const {
@@ -31,6 +33,7 @@ export const DataTable = ({ config }) => {
     serverSideFiltering = true,
     formSections = [],
     loading = false,
+    entityType = null, // Entity type for saved filters (LEAD, DEAL, INVOICE, etc.)
     // Nová konfigurace pro dokumenty
     documents = {
       enabled: false,
@@ -300,21 +303,107 @@ export const DataTable = ({ config }) => {
   return (
     <div className="flex h-full">
       <div className="flex-1 space-y-4 overflow-auto">
-        <SharedToolbar
-          title={title}
-          itemCount={paginatedData.length}
-          selectedCount={selectedRows.length}
-          onRefresh={refreshData}
-          onCreate={actions.create !== false ? handleCreate : null}
-          onExport={handleExport}
-          onBulkDelete={selectedRows.length > 0 ? handleBulkAction : null}
-          onToggleFilters={() => setShowFilters(!showFilters)}
-          showFilters={showFilters}
-          onClearFilters={handleClearAllFilters}
-          hasActiveFilters={urlFilters.length > 0}
-          actions={actions}
-          viewType="table"
-        />
+        <div className="flex items-center justify-between mb-4 p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
+          {/* Left: Title and count */}
+          <div className="flex items-center gap-4">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+              {title}
+            </h2>
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              ({paginatedData.length} {paginatedData.length === 1 ? 'záznam' : paginatedData.length >= 2 && paginatedData.length <= 4 ? 'záznamy' : 'záznamů'})
+            </span>
+            {selectedRows.length > 0 && (
+              <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">
+                Vybráno: {selectedRows.length}
+              </span>
+            )}
+          </div>
+
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2">
+            {/* Saved Filters Dropdown */}
+            {entityType && (
+              <SavedFiltersDropdown entityType={entityType} />
+            )}
+
+            {/* Bulk delete (only if items selected) */}
+            {selectedRows.length > 0 && actions?.bulkDelete !== false && (
+              <Button
+                color="failure"
+                size="sm"
+                onClick={() => handleBulkAction()}
+              >
+                Smazat vybrané ({selectedRows.length})
+              </Button>
+            )}
+
+            {/* Clear filters (only if filters active) */}
+            {urlFilters.length > 0 && (
+              <Button
+                color="light"
+                size="sm"
+                onClick={handleClearAllFilters}
+              >
+                Zrušit filtry
+              </Button>
+            )}
+
+            {/* Filter toggle */}
+            {actions?.filters !== false && (
+              <Button
+                color={showFilters ? 'blue' : 'gray'}
+                size="sm"
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <HiFilter className="mr-2 h-4 w-4" />
+                Filtry
+              </Button>
+            )}
+
+            {/* Export dropdown */}
+            {actions?.export !== false && (
+              <Dropdown
+                label=""
+                dismissOnClick={true}
+                renderTrigger={() => (
+                  <Button color="light" size="sm">
+                    <HiRefresh className="mr-2 h-4 w-4" />
+                    Export
+                  </Button>
+                )}
+              >
+                <Dropdown.Item onClick={() => handleExport('csv')}>
+                  CSV
+                </Dropdown.Item>
+                <Dropdown.Item onClick={() => handleExport('excel')}>
+                  Excel
+                </Dropdown.Item>
+              </Dropdown>
+            )}
+
+            {/* Refresh */}
+            <Button
+              color="gray"
+              size="sm"
+              onClick={refreshData}
+              title="Obnovit data"
+            >
+              <HiRefresh className="h-4 w-4" />
+            </Button>
+
+            {/* Create button */}
+            {actions?.create !== false && (
+              <Button
+                color="blue"
+                size="sm"
+                onClick={handleCreate}
+              >
+                <HiPlus className="mr-2 h-4 w-4" />
+                Vytvořit
+              </Button>
+            )}
+          </div>
+        </div>
 
         {urlFilters.length > 0 && (
           <FilterBanner

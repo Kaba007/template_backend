@@ -258,6 +258,7 @@ export const DealsPage = () => {
   // =====================================================
   const tableConfig = {
     title: 'Správa objednávek (Deals)',
+    entityType: 'DEAL',
     serverSideFiltering: true,
 
     documents: {
@@ -983,7 +984,7 @@ export const DealsPage = () => {
         type: 'date',
       },
       {
-        key: 'assigned_to',
+        key: 'user_id',
         label: 'Přiřazeno',
         type: 'async-select',
         endpoint: '/api/v1/users',

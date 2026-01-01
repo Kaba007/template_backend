@@ -12,5 +12,6 @@ import backend.core.models.product
 import backend.core.models.contact
 import backend.core.models.activity
 import backend.core.models.note
+import backend.core.models.dashboard
 import backend.apps.doc.model
 import backend.apps.templates.model

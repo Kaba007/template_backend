@@ -345,6 +345,10 @@ async def create_deal(
     invalidate_cache("deals:simple:*")
     invalidate_cache("deals:stats:*")
 
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -415,6 +419,10 @@ async def update_deal(
     invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
     invalidate_cache("deals:stats:*")
 
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
+
     return enrich_deal_response(deal, db)
 
 
@@ -464,6 +472,10 @@ async def delete_deal(
     invalidate_cache("deals:simple:*")
     invalidate_cache(f"deals:detail:*deal_id={deal_id}*")
     invalidate_cache("deals:stats:*")
+
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
 
     return None
 
@@ -533,6 +545,10 @@ async def create_deal_from_lead(
     invalidate_cache("deals:stats:*")
     invalidate_cache("leads:list:*")  # Lead was converted
     invalidate_cache("leads:stats:*")
+
+    # Invalidate dashboard cache (both pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
 
     return enrich_deal_response(deal, db)
 
@@ -867,5 +883,9 @@ async def bulk_delete_deals(
     invalidate_cache("deals:simple:*")
     invalidate_cache("deals:detail:*")
     invalidate_cache("deals:stats:*")
+
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
 
     return None

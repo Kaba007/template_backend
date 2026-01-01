@@ -217,7 +217,11 @@ class Invoice(Base):
         Index('idx_invoice_supplier_customer', 'supplier_id', 'customer_id'),
         Index('idx_invoice_dates', 'issue_date', 'due_date'),
         Index('idx_invoice_status_due', 'status', 'due_date'),
-        Index('idx_invoice_deal', 'deal_id'),  # NOVÝ INDEX
+        Index('idx_invoice_deal', 'deal_id'),
+        # Dashboard performance indexes
+        Index('idx_invoice_user_date', 'created_by', 'issue_date'),
+        Index('idx_invoice_user_status_date', 'created_by', 'status', 'issue_date'),
+        Index('idx_invoice_vat_mode', 'vat_mode', 'issue_date'),
     )
 
     # =====================================================

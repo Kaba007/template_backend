@@ -4,12 +4,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { DataTable } from '../components/DataTable/DataTable';
+import { GenerateDocumentModal } from '../components/GenerateDocumentModal';
+import { HiDownload } from 'react-icons/hi';
 
 export const InvoicesPage = () => {
   const [loading, setLoading] = useState(true);
   const [invoices, setInvoices] = useState([]);
   const [error, setError] = useState(null);
   const [searchParams] = useSearchParams();
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
 
   const fetchInvoices = useCallback(async () => {
     try {
@@ -63,6 +67,7 @@ export const InvoicesPage = () => {
   // =====================================================
   const tableConfig = {
     title: 'Správa Faktur',
+    entityType: 'INVOICE',
     serverSideFiltering: true,
     formModal: {
         size: '6xl',  // Možnosti: 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl'
@@ -847,6 +852,18 @@ export const InvoicesPage = () => {
       export: true,
     },
 
+    contextActions: [
+      {
+        label: 'Generovat PDF',
+        icon: HiDownload,
+        color: 'blue',
+        onClick: (invoice) => {
+          setSelectedInvoice(invoice);
+          setGenerateModalOpen(true);
+        },
+      },
+    ],
+
     onDataChange: fetchInvoices,
   };
 
@@ -879,6 +896,17 @@ export const InvoicesPage = () => {
   return (
     <div className="p-6">
       <DataTable config={tableConfig} />
+
+      <GenerateDocumentModal
+        open={generateModalOpen}
+        onClose={() => {
+          setGenerateModalOpen(false);
+          setSelectedInvoice(null);
+        }}
+        entity={selectedInvoice}
+        entityId={selectedInvoice?.id}
+        entityType="invoice"
+      />
     </div>
   );
 };

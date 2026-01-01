@@ -168,6 +168,10 @@ async def create_lead(
     invalidate_cache("leads:list:*")
     invalidate_cache("leads:stats:*")
 
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
+
     return enrich_lead_with_company(lead, db)
 
 
@@ -237,6 +241,10 @@ async def update_lead(
     invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
     invalidate_cache("leads:stats:*")
 
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
+
     return enrich_lead_with_company(lead, db)
 
 
@@ -263,6 +271,10 @@ async def delete_lead(
     invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
     invalidate_cache("leads:stats:*")
 
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
+
     return None
 
 
@@ -284,6 +296,10 @@ async def bulk_delete_leads(
     invalidate_cache("leads:list:*")
     invalidate_cache("leads:detail:*")
     invalidate_cache("leads:stats:*")
+
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
 
     return None
 
@@ -360,6 +376,10 @@ async def convert_lead(
     invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
     invalidate_cache("leads:stats:*")
 
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
+
     return enrich_lead_with_company(lead, db)
 
 
@@ -404,5 +424,9 @@ async def qualify_lead(
     invalidate_cache("leads:list:*")
     invalidate_cache(f"leads:detail:*lead_id={lead_id}*")
     invalidate_cache("leads:stats:*")
+
+    # Invalidate dashboard cache (pipeline metrics affected)
+    invalidate_cache("dashboard:kpi:pipeline:*")
+    invalidate_cache("dashboard:chart:pipeline_funnel:*")
 
     return enrich_lead_with_company(lead, db)

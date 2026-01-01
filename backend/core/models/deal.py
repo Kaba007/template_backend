@@ -172,6 +172,9 @@ class Deal(Base):
         Index('idx_deal_company', 'company_id'),
         Index('idx_deal_payment_status', 'payment_status'),
         Index('idx_deal_dates', 'deal_date', 'delivery_date'),
+        # Dashboard performance indexes
+        Index('idx_deal_user_date', 'user_id', 'deal_date'),
+        Index('idx_deal_user_status_date', 'user_id', 'status', 'deal_date'),
     )
 
     # =====================================================

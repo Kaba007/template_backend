@@ -122,6 +122,7 @@ class User(Base):
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_at = Column(DateTime, default=datetime.now, nullable=False, index=True)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
+    dashboard_config = Column(JSON, default=dict, nullable=False)
 
     __table_args__ = (
         Index('idx_user_active_created', 'is_active', 'created_at'),

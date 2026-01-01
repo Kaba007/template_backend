@@ -211,6 +211,12 @@ async def create_invoice(
     # Invalidate invoice list cache
     invalidate_cache("invoices:list:*")
 
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
+
     return invoice
 
 
@@ -389,6 +395,12 @@ async def update_invoice(
     invalidate_cache("invoices:list:*")
     invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
 
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
+
     return invoice
 
 
@@ -414,6 +426,12 @@ async def delete_invoice(
     invalidate_cache("invoices:list:*")
     invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
 
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
+
     return None
 
 
@@ -434,6 +452,12 @@ async def bulk_delete_invoices(
     # Invalidate cache
     invalidate_cache("invoices:list:*")
     invalidate_cache("invoices:detail:*")
+
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
 
     return None
 
@@ -504,6 +528,12 @@ async def recalculate_invoice(
     invalidate_cache("invoices:list:*")
     invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
 
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
+
     return invoice
 
 
@@ -539,6 +569,12 @@ async def mark_invoice_paid(
     invalidate_cache("invoices:list:*")
     invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
 
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
+
     return invoice
 
 
@@ -567,6 +603,12 @@ async def mark_invoice_sent(
     invalidate_cache("invoices:list:*")
     invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
 
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
+
     return invoice
 
 
@@ -593,5 +635,11 @@ async def cancel_invoice(
     # Invalidate cache
     invalidate_cache("invoices:list:*")
     invalidate_cache(f"invoices:detail:*invoice_id={invoice_id}*")
+
+    # Invalidate dashboard cache (revenue metrics affected)
+    invalidate_cache("dashboard:kpi:revenue:*")
+    invalidate_cache("dashboard:kpi:financial:*")
+    invalidate_cache("dashboard:chart:revenue_trend:*")
+    invalidate_cache("dashboard:chart:revenue_by_vat:*")
 
     return invoice

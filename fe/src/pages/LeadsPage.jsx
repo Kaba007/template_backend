@@ -49,6 +49,7 @@ export const LeadsPage = () => {
 
   const tableConfig = {
     title: 'Správa Leadů',
+    entityType: 'LEAD',
     serverSideFiltering: true,
     loading: loading,
     formModal: {

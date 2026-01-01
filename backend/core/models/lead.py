@@ -141,6 +141,8 @@ class Lead(Base):
         Index('idx_lead_company', 'company_id'),
         Index('idx_lead_assigned', 'assigned_to', 'status'),
         Index('idx_lead_close_date', 'expected_close_date'),
+        # Dashboard performance index
+        Index('idx_lead_user_status_created', 'user_id', 'status', 'created_at'),
     )
 
     # =====================================================

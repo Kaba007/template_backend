@@ -133,6 +133,8 @@ def register_routers(app: FastAPI,prefix_="api",version='v1') -> None:
     from backend.core.routers.contacts import router as contacts_router
     from backend.core.routers.activities import router as activities_router
     from backend.core.routers.notes import router as notes_router
+    from backend.core.routers import dashboard, dashboard_data
+    from backend.core.routers import saved_filters, quick_links
 
 
     prefix_arg=f"/{prefix_}/{version}"
@@ -210,6 +212,26 @@ def register_routers(app: FastAPI,prefix_="api",version='v1') -> None:
         notes_router,
         prefix=f"{prefix_arg}/notes",
         tags=["notes"]
+    )
+    app.include_router(
+        dashboard.router,
+        prefix=f"{prefix_arg}/dashboard",
+        tags=["dashboard"]
+    )
+    app.include_router(
+        dashboard_data.router,
+        prefix=f"{prefix_arg}/dashboard",
+        tags=["dashboard-data"]
+    )
+    app.include_router(
+        saved_filters.router,
+        prefix=f"{prefix_arg}/saved-filters",
+        tags=["saved-filters"]
+    )
+    app.include_router(
+        quick_links.router,
+        prefix=f"{prefix_arg}/quick-links",
+        tags=["quick-links"]
     )
     if settings.use_blob_storage: 
         from backend.apps.doc.api import router as att_store_router
